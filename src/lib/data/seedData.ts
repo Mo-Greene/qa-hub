@@ -1,0 +1,321 @@
+import type { QaStoreSnapshot, Team } from "@/types/qa";
+
+export const DEFAULT_TEAMS: Team[] = [
+  {
+    id: "team-uiux",
+    code: "UI_UX",
+    name: "UI/UX",
+    color: "#8B5CF6",
+    description:
+      "크로스브라우징, 반응형 레이아웃, 디자인 시스템 일치, 접근성 및 인터랙션 QA",
+    sort_order: 1,
+  },
+  {
+    id: "team-dev",
+    code: "DEV",
+    name: "개발팀",
+    color: "#2563EB",
+    description:
+      "콘솔/네트워크 에러, 보안 헤더, 인증/권한, 성능 및 SEO 메타태그 기술 QA",
+    sort_order: 2,
+  },
+  {
+    id: "team-da",
+    code: "DA",
+    name: "데이터분석",
+    color: "#10B981",
+    description:
+      "GA4/GTM 태그, 페이지뷰·전환 이벤트(dataLayer), UTM 유지 및 퍼널 지표 정합성 QA",
+    sort_order: 3,
+  },
+  {
+    id: "team-de",
+    code: "DE",
+    name: "데이터엔지니어링",
+    color: "#F59E0B",
+    description:
+      "API 스키마, 수집 로그 적재, 대용량 조회 타임아웃, 개인정보 마스킹 QA",
+    sort_order: 4,
+  },
+  {
+    id: "team-pm",
+    code: "PM",
+    name: "사업관리",
+    color: "#EC4899",
+    description:
+      "핵심 사용자 시나리오(E2E), 약관/카피 오탈자, 결제·문의 플로우, 배포 Go/No-Go",
+    sort_order: 5,
+  },
+];
+
+export function createInitialDemoSnapshot(): QaStoreSnapshot {
+  const templates: QaStoreSnapshot["templates"] = [
+    // UI/UX
+    {
+      id: "tpl-ui-1",
+      team_id: "team-uiux",
+      category: "반응형/뷰포트",
+      title: "모바일(390px)·태블릿·PC(1440px) 레이아웃 깨짐 없음",
+      description:
+        "주요 페이지에서 가로 스크롤 발생, 텍스트 잘림, 버튼 겹침 여부를 확인합니다.",
+      check_method: "뷰포트별 화면 확인 또는 Playwright 반응형 캡처 점검",
+      priority: "high",
+      is_automatable: true,
+      automation_rule_key: "responsive_viewport",
+      is_default: true,
+      sort_order: 1,
+    },
+    {
+      id: "tpl-ui-2",
+      team_id: "team-uiux",
+      category: "크로스브라우징",
+      title: "Chrome / Safari / Edge 주요 브라우저 정상 렌더링",
+      description:
+        "CSS Grid/Flex, 폰트, 날짜 입력, 모달 스크롤 동작이 브라우저별로 동일한지 점검합니다.",
+      check_method: "주요 브라우저 실기기/에뮬레이터 확인",
+      priority: "high",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 2,
+    },
+    {
+      id: "tpl-ui-3",
+      team_id: "team-uiux",
+      category: "상태 UI",
+      title: "로딩·빈 상태(Empty)·에러 상태 화면 제공",
+      description:
+        "데이터가 없거나 API 실패 시 깨진 화면 대신 적절한 안내 UI와 재시도 버튼이 표시되는지 확인합니다.",
+      check_method: "네트워크 차단 및 빈 데이터 조건 화면 확인",
+      priority: "medium",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 3,
+    },
+    {
+      id: "tpl-ui-4",
+      team_id: "team-uiux",
+      category: "접근성",
+      title: "주요 이미지 대체 텍스트(alt) 및 키보드 포커스 이동",
+      description:
+        "시각적 이미지의 alt 속성 누락 여부와 Tab 키 포커스 순서를 점검합니다.",
+      check_method: "자동 스캐너 이미지 alt 검사 및 키보드 탐색",
+      priority: "medium",
+      is_automatable: true,
+      automation_rule_key: "image_alt_accessibility",
+      is_default: true,
+      sort_order: 4,
+    },
+    // 개발팀
+    {
+      id: "tpl-dev-1",
+      team_id: "team-dev",
+      category: "HTTP/가용성",
+      title: "대상 페이지 정상 응답(2xx) 및 응답 시간(TTFB) 기준 충족",
+      description:
+        "초기 페이지 로드 시 4xx/5xx 에러가 없고 TTFB가 1.5초 이내로 응답하는지 확인합니다.",
+      check_method: "자동 스캐너 HTTP 상태 및 응답 시간 측정",
+      priority: "critical",
+      is_automatable: true,
+      automation_rule_key: "http_status_speed",
+      is_default: true,
+      sort_order: 1,
+    },
+    {
+      id: "tpl-dev-2",
+      team_id: "team-dev",
+      category: "보안 헤더",
+      title: "필수 보안 헤더(CSP, HSTS, X-Content-Type-Options 등) 적용",
+      description:
+        "XSS, 클릭재킹, MIME 스니핑 방어를 위한 기본 HTTP 보안 헤더 설정을 점검합니다.",
+      check_method: "자동 스캐너 보안 헤더 검사",
+      priority: "high",
+      is_automatable: true,
+      automation_rule_key: "security_headers",
+      is_default: true,
+      sort_order: 2,
+    },
+    {
+      id: "tpl-dev-3",
+      team_id: "team-dev",
+      category: "SEO/메타태그",
+      title: "title, description, Open Graph(og:title/og:image) 설정",
+      description:
+        "검색엔진 노출 및 메신저 링크 공유 시 썸네일/제목이 정상 표시되는지 확인합니다.",
+      check_method: "자동 스캐너 SEO/OG 메타태그 검사",
+      priority: "medium",
+      is_automatable: true,
+      automation_rule_key: "seo_meta_tags",
+      is_default: true,
+      sort_order: 3,
+    },
+    {
+      id: "tpl-dev-4",
+      team_id: "team-dev",
+      category: "런타임 에러",
+      title: "브라우저 콘솔 에러 및 네트워크 4xx/5xx 실패 요청 0건",
+      description:
+        "핵심 동선 이동 중 JS Uncaught Error나 깨진 API/리소스 요청이 없는지 확인합니다.",
+      check_method: "개발자도구 또는 Playwright 브라우저 심층 진단",
+      priority: "critical",
+      is_automatable: true,
+      automation_rule_key: "console_network_errors",
+      is_default: true,
+      sort_order: 4,
+    },
+    {
+      id: "tpl-dev-5",
+      team_id: "team-dev",
+      category: "링크 무결성",
+      title: "페이지 내 깨진 링크(404/500) 및 잘못된 리다이렉트 없음",
+      description:
+        "헤더/푸터/주요 CTA 링크 클릭 시 404 페이지로 이동하지 않는지 점검합니다.",
+      check_method: "자동 스캐너 내부 링크 상태 샘플링 검사",
+      priority: "medium",
+      is_automatable: true,
+      automation_rule_key: "broken_links",
+      is_default: true,
+      sort_order: 5,
+    },
+    // 데이터분석
+    {
+      id: "tpl-da-1",
+      team_id: "team-da",
+      category: "트래킹 설치",
+      title: "GA4(gtag) / GTM 컨테이너 스크립트 정상 로드",
+      description:
+        "페이지 소스에 분석 도구 스크립트가 중복 없이 정상 삽입되었는지 확인합니다.",
+      check_method: "자동 스캐너 트래커(GA4/GTM/Pixel) 탐지",
+      priority: "critical",
+      is_automatable: true,
+      automation_rule_key: "analytics_trackers",
+      is_default: true,
+      sort_order: 1,
+    },
+    {
+      id: "tpl-da-2",
+      team_id: "team-da",
+      category: "이벤트 수집",
+      title: "핵심 CTA 클릭 및 전환 이벤트(dataLayer) 트리거 확인",
+      description:
+        "회원가입, 신청, 결제 등 핵심 전환 이벤트가 정의된 파라미터와 함께 발화되는지 확인합니다.",
+      check_method: "GTM Preview 또는 Playwright dataLayer 스냅샷 확인",
+      priority: "high",
+      is_automatable: true,
+      automation_rule_key: "datalayer_events",
+      is_default: true,
+      sort_order: 2,
+    },
+    {
+      id: "tpl-da-3",
+      team_id: "team-da",
+      category: "유입 속성",
+      title: "UTM 파라미터 유입 후 페이지 이동 시 세션/속성 유지",
+      description:
+        "광고/캠페인 랜딩 URL의 utm_source, utm_campaign 값이 전환 시점까지 유실되지 않는지 확인합니다.",
+      check_method: "UTM 쿼리 포함 접속 후 주요 동선 이동 테스트",
+      priority: "high",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 3,
+    },
+    // 데이터엔지니어링
+    {
+      id: "tpl-de-1",
+      team_id: "team-de",
+      category: "파이프라인 정합성",
+      title: "사용자 행동/비즈니스 이벤트 로그 적재 및 스키마 일치",
+      description:
+        "프론트/백엔드에서 발송한 이벤트가 데이터 웨어하우스에 누락 없이 적재되는지 확인합니다.",
+      check_method: "스테이징 로그 테이블 최근 적재 레코드 조회",
+      priority: "critical",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 1,
+    },
+    {
+      id: "tpl-de-2",
+      team_id: "team-de",
+      category: "보안/개인정보",
+      title: "API 응답 및 로그 내 개인정보(PII) 마스킹 처리",
+      description:
+        "이메일, 전화번호 등 민감정보가 평문 로그나 불필요한 API 필드로 노출되지 않는지 점검합니다.",
+      check_method: "네트워크 페이로드 및 수집 로그 샘플 검증",
+      priority: "critical",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 2,
+    },
+    {
+      id: "tpl-de-3",
+      team_id: "team-de",
+      category: "성능/안정성",
+      title: "대용량 목록/통계 조회 API 타임아웃 및 페이지네이션 동작",
+      description:
+        "대량 데이터 조건에서도 조회 타임아웃이나 메모리 과부하 없이 응답하는지 확인합니다.",
+      check_method: "대용량 테스트 계정/기간 조건 조회",
+      priority: "high",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 3,
+    },
+    // 사업관리
+    {
+      id: "tpl-pm-1",
+      team_id: "team-pm",
+      category: "핵심 시나리오",
+      title: "주요 비즈니스 E2E 사용자 여정(가입→탐색→전환) 통과",
+      description:
+        "실제 고객 관점에서 핵심 기능이 기획 의도대로 막힘없이 동작하는지 끝까지 검증합니다.",
+      check_method: "핵심 시나리오 실사용 리허설",
+      priority: "critical",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 1,
+    },
+    {
+      id: "tpl-pm-2",
+      team_id: "team-pm",
+      category: "카피/법적 고지",
+      title: "오탈자, 가격/정책 문구, 약관 및 개인정보처리방침 최신화",
+      description:
+        "노출 문구, 요금, 이벤트 기간, 사업자 정보 및 필수 법적 고지가 정확한지 검수합니다.",
+      check_method: "화면 전체 텍스트 및 푸터/약관 링크 검수",
+      priority: "high",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 2,
+    },
+    {
+      id: "tpl-pm-3",
+      team_id: "team-pm",
+      category: "릴리즈 승인",
+      title: "Blocker/Critical 이슈 0건 확인 및 최종 배포 Go/No-Go 승인",
+      description:
+        "모든 직군 체크리스트 완료 및 치명적 결함 해소 여부를 확인 후 배포 승인합니다.",
+      check_method: "AI 릴리즈 QA 리포트 검토 및 최종 승인",
+      priority: "critical",
+      is_automatable: false,
+      automation_rule_key: null,
+      is_default: true,
+      sort_order: 3,
+    },
+  ];
+
+  return {
+    teams: DEFAULT_TEAMS,
+    projects: [],
+    cycles: [],
+    templates,
+    checklistItems: [],
+    issues: [],
+    automationRuns: [],
+  };
+}
