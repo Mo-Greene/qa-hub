@@ -1,4 +1,56 @@
-import type { QaStoreSnapshot, Team } from "@/types/qa";
+import type { IncidentPlatform, QaStoreSnapshot, Team } from "@/types/qa";
+
+export const DEFAULT_INCIDENT_PLATFORMS: IncidentPlatform[] = [
+  {
+    id: "plat-shinhan",
+    name: "신한카드 소비플랫폼",
+    service_url: "https://databada.whitescan.com/",
+    sort_order: 1,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plat-ggct",
+    name: "경기도 문화관광 솔루션",
+    service_url: "https://ggct.whitescan.com/",
+    sort_order: 2,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plat-gg-crowd",
+    name: "경기도 인파",
+    service_url: "https://gg.whitescan.com/",
+    sort_order: 3,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plat-yongsan",
+    name: "용산구 스마트맵",
+    service_url: "https://bigdata.yongsan.go.kr/smartmap",
+    sort_order: 4,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plat-seoul-llm",
+    name: "서울시 LLM",
+    service_url: "https://seoul.whitellm.ai/",
+    sort_order: 5,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plat-seoul-rtd",
+    name: "서울시 실시간 도시데이터",
+    service_url: "https://data.seoul.go.kr/SeoulRtd/",
+    sort_order: 6,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    id: "plat-mois-crowd",
+    name: "행안부 다중운집",
+    service_url: "https://crowd.ndms.go.kr/",
+    sort_order: 7,
+    created_at: "2026-01-01T00:00:00.000Z",
+  },
+];
 
 export const DEFAULT_TEAMS: Team[] = [
   {
@@ -317,5 +369,8 @@ export function createInitialDemoSnapshot(): QaStoreSnapshot {
     checklistItems: [],
     issues: [],
     automationRuns: [],
+    incidentPlatforms: DEFAULT_INCIDENT_PLATFORMS,
+    incidentLogs: [],
+    activityLogs: [],
   };
 }

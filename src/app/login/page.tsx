@@ -4,12 +4,11 @@ import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  CheckCircle2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/supabase/config";
 import { DEMO_PERSONAS, useQa } from "@/lib/data/QaContext";
 
 function LoginContent() {
@@ -23,6 +22,7 @@ function LoginContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const supabaseReady = isSupabaseConfigured();
+  const demoAllowed = isDemoModeEnabled();
   const urlError = searchParams.get("error");
   const restrictedDomain = searchParams.get("domain");
 
@@ -31,7 +31,7 @@ function LoginContent() {
     const supabase = createClient();
     if (!supabase) {
       setErrorMsg(
-        ".env.local에 Supabase 환경변수가 설정되지 않았습니다. 아래 데모 모드로 바로 체험해 보세요."
+        "Supabase 설정이 없어 Google 로그인을 사용할 수 없습니다. 로컬 모드로 이용해 주세요."
       );
       return;
     }
@@ -77,15 +77,12 @@ function LoginContent() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-900">QA Hub</h1>
-            <p className="text-xs text-slate-500">
-              사내 웹서비스 QA 통합 플랫폼
-            </p>
+            <p className="text-xs text-slate-500">사내 QA 관리</p>
           </div>
         </div>
 
         <p className="mt-5 text-sm leading-relaxed text-slate-600">
-          구글 시트 대신 직군별 표준 QA 체크리스트, Jira 스타일 버그 트래킹,
-          URL 자동 점검 및 AI QA 리포트를 한곳에서 관리하세요.
+          웹서비스 QA, 결함 관리, 전사이트 장애일지를 관리합니다.
         </p>
 
         {(urlError || errorMsg) && (
@@ -125,61 +122,47 @@ function LoginContent() {
 
           {!supabaseReady && (
             <p className="text-center text-[11px] text-slate-500">
-              Google OAuth는 <code className="rounded bg-slate-100 px-1">.env.local</code>에 Supabase 키 연결 후 활성화됩니다.
+              Supabase 설정 후 Google 로그인을 사용할 수 있습니다.
             </p>
           )}
 
-          <div className="relative py-2">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-2 text-slate-400">또는</span>
-            </div>
-          </div>
+          {demoAllowed && (
+            <>
+              <div className="relative py-2">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-slate-200" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-white px-2 text-slate-400">또는</span>
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-600">
-              체험할 소속 팀 선택
-            </label>
-            <select
-              value={selectedPersonaId}
-              onChange={(e) => setSelectedPersonaId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
-            >
-              {DEMO_PERSONAS.map((persona) => (
-                <option key={persona.id} value={persona.id}>
-                  {persona.full_name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={handleDemoEnter}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
-            >
-              <Sparkles className="h-4 w-4" />
-              선택한 팀으로 바로 시작하기
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-6 space-y-2 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">
-          <div className="font-semibold text-slate-800">포함된 핵심 기능</div>
-          <ul className="space-y-1.5">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-              UI/UX · 개발 · DA · DE · 사업관리 팀별 표준 QA 체크리스트
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-              Jira 스타일 칸반/리스트 버그 트래킹 및 스크린샷 첨부
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-              웹 URL 자동 진단(보안·SEO·GA/GTM 트래커) 및 AI QA 리포트
-            </li>
-          </ul>
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-600">
+                  소속 팀 선택
+                </label>
+                <select
+                  value={selectedPersonaId}
+                  onChange={(e) => setSelectedPersonaId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
+                >
+                  {DEMO_PERSONAS.map((persona) => (
+                    <option key={persona.id} value={persona.id}>
+                      {persona.full_name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleDemoEnter}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  로컬 모드로 시작
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -191,7 +174,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
-          로그인 화면을 준비 중입니다...
+          불러오는 중...
         </div>
       }
     >

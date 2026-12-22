@@ -92,6 +92,7 @@ create table if not exists public.qa_checklist_items (
   status text not null default 'todo' check (status in ('todo', 'in_progress', 'pass', 'fail', 'blocked', 'na')),
   assignee_name text default '',
   evidence_note text default '',
+  evidence_images jsonb not null default '[]'::jsonb,
   automation_rule_key text,
   auto_result jsonb,
   ai_generated boolean not null default false,
@@ -159,6 +160,54 @@ create table if not exists public.automation_runs (
   created_at timestamptz not null default now()
 );
 
+-- 11. 전사이트 장애일지 플랫폼 마스터 (전 팀원 공용 열람/기록)
+create table if not exists public.incident_platforms (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  service_url text default '',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- 12. 전사이트 장애일지 로그 (전 팀원 공용 열람/기록)
+create table if not exists public.incident_logs (
+  id uuid primary key default gen_random_uuid(),
+  platform_id uuid not null references public.incident_platforms(id) on delete cascade,
+  occurred_at text not null default '',
+  detected_at text not null default '',
+  detection_type text not null default '' check (detection_type in ('', 'external', 'internal')),
+  detection_channel text not null default '',
+  detector_name text not null default '',
+  target_system text not null default '',
+  symptom text not null,
+  root_cause text not null default '',
+  resolution_action text not null default '',
+  resolver_name text not null default '',
+  resolved_at text not null default '',
+  status text not null default 'received' check (status in ('received', 'in_progress', 'resolved', 'monitoring')),
+  prevention_action text not null default '',
+  prevention_owner text not null default '',
+  prevention_due_date text not null default '',
+  prevention_status text not null default 'not_started' check (prevention_status in ('not_started', 'in_progress', 'completed')),
+  notes text not null default '',
+  created_by text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 13. 변경 이력 추적 (Audit Log)
+create table if not exists public.activity_logs (
+  id uuid primary key default gen_random_uuid(),
+  cycle_id uuid references public.qa_cycles(id) on delete cascade,
+  target_type text not null check (target_type in ('cycle', 'checklist', 'issue', 'signoff', 'incident')),
+  target_id text not null,
+  action text not null,
+  before_value text,
+  after_value text,
+  actor_name text not null default '',
+  created_at timestamptz not null default now()
+);
+
 -- ============================================================================
 -- 인덱스 & 트리거
 -- ============================================================================
@@ -169,6 +218,10 @@ create index if not exists idx_issues_project on public.issues(project_id);
 create index if not exists idx_issues_cycle on public.issues(cycle_id);
 create index if not exists idx_issues_status on public.issues(status);
 create index if not exists idx_automation_runs_cycle on public.automation_runs(cycle_id);
+create index if not exists idx_incident_logs_platform on public.incident_logs(platform_id);
+create index if not exists idx_incident_logs_status on public.incident_logs(status);
+create index if not exists idx_activity_logs_cycle on public.activity_logs(cycle_id);
+create index if not exists idx_activity_logs_target on public.activity_logs(target_type, target_id);
 
 -- updated_at 자동 갱신 함수
 create or replace function public.handle_updated_at()
@@ -197,6 +250,10 @@ create trigger trg_checklist_items_updated_at before update on public.qa_checkli
 
 drop trigger if exists trg_issues_updated_at on public.issues;
 create trigger trg_issues_updated_at before update on public.issues
+  for each row execute function public.handle_updated_at();
+
+drop trigger if exists trg_incident_logs_updated_at on public.incident_logs;
+create trigger trg_incident_logs_updated_at before update on public.incident_logs
   for each row execute function public.handle_updated_at();
 
 -- 이슈 키 자동 채번 함수 (예: SHOP-1, SHOP-2)
@@ -235,6 +292,9 @@ alter table public.issues enable row level security;
 alter table public.issue_attachments enable row level security;
 alter table public.issue_comments enable row level security;
 alter table public.automation_runs enable row level security;
+alter table public.incident_platforms enable row level security;
+alter table public.incident_logs enable row level security;
+alter table public.activity_logs enable row level security;
 
 -- 인증된 사내 구성원 전체 읽기/쓰기 허용 (사내 협업 도구 특성 반영)
 do $$
@@ -244,7 +304,8 @@ begin
   foreach tbl in array array[
     'teams', 'profiles', 'projects', 'qa_cycles',
     'checklist_templates', 'qa_checklist_items',
-    'issues', 'issue_attachments', 'issue_comments', 'automation_runs'
+    'issues', 'issue_attachments', 'issue_comments', 'automation_runs',
+    'incident_platforms', 'incident_logs', 'activity_logs'
   ]
   loop
     execute format('drop policy if exists "authenticated_all_%s" on public.%I', tbl, tbl);

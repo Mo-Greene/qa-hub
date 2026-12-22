@@ -67,3 +67,16 @@ where not exists (
   select 1 from public.checklist_templates ct
   where ct.team_id = tm.id and ct.title = st.title
 );
+
+-- 전사이트 장애일지 기본 플랫폼 시드 (플랫폼 장애 일지 시트 기준)
+insert into public.incident_platforms (name, service_url, sort_order) values
+  ('신한카드 소비플랫폼', 'https://databada.whitescan.com/', 1),
+  ('경기도 문화관광 솔루션', 'https://ggct.whitescan.com/', 2),
+  ('경기도 인파', 'https://gg.whitescan.com/', 3),
+  ('용산구 스마트맵', 'https://bigdata.yongsan.go.kr/smartmap', 4),
+  ('서울시 LLM', 'https://seoul.whitellm.ai/', 5),
+  ('서울시 실시간 도시데이터', 'https://data.seoul.go.kr/SeoulRtd/', 6),
+  ('행안부 다중운집', 'https://crowd.ndms.go.kr/', 7)
+on conflict (name) do update set
+  service_url = excluded.service_url,
+  sort_order = excluded.sort_order;

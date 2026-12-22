@@ -1,8 +1,11 @@
 import type {
   ChecklistStatus,
   CycleStatus,
+  IncidentDetectionType,
+  IncidentStatus,
   IssueSeverity,
   IssueStatus,
+  PreventionStatus,
   PriorityLevel,
   QaChecklistItem,
   QaIssueScope,
@@ -236,4 +239,87 @@ export function generateId(): string {
     return crypto.randomUUID();
   }
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function toSafeHttpUrl(raw?: string | null): string {
+  if (!raw) return "#";
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "#";
+  } catch {
+    return "#";
+  }
+}
+
+export const INCIDENT_STATUS_META: Record<
+  IncidentStatus,
+  { label: string; badgeClass: string }
+> = {
+  received: {
+    label: "접수",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  in_progress: {
+    label: "처리중",
+    badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  resolved: {
+    label: "완료",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  monitoring: {
+    label: "모니터링",
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+};
+
+export const INCIDENT_DETECTION_META: Record<
+  IncidentDetectionType,
+  { label: string; badgeClass: string }
+> = {
+  external: {
+    label: "외부(기관)",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  internal: {
+    label: "내부",
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  "": {
+    label: "미지정",
+    badgeClass: "bg-slate-100 text-slate-500 border-slate-200",
+  },
+};
+
+export const PREVENTION_STATUS_META: Record<
+  PreventionStatus,
+  { label: string; badgeClass: string }
+> = {
+  not_started: {
+    label: "미착수",
+    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+  },
+  in_progress: {
+    label: "진행중",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  completed: {
+    label: "완료",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+};
+
+export function calculateDowntimeMinutes(
+  occurredAt?: string | null,
+  resolvedAt?: string | null
+): number | null {
+  if (!occurredAt?.trim() || !resolvedAt?.trim()) return null;
+  const start = new Date(occurredAt.trim().replace(" ", "T"));
+  const end = new Date(resolvedAt.trim().replace(" ", "T"));
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  const diff = Math.round((end.getTime() - start.getTime()) / 60000);
+  return diff >= 0 ? diff : null;
 }

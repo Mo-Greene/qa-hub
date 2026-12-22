@@ -4,20 +4,24 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Bot,
   Bug,
+  Image as ImageIcon,
   Plus,
   Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { useQa } from "@/lib/data/QaContext";
+import { ChecklistItemDrawer } from "@/components/qa/ChecklistItemDrawer";
 import {
   CHECKLIST_STATUS_META,
+  ISSUE_STATUS_META,
   PRIORITY_META,
   TEAM_SIGNOFF_META,
   calculateChecklistStats,
 } from "@/lib/utils/format";
 import type {
   ChecklistStatus,
+  Issue,
   PriorityLevel,
   QaChecklistItem,
   TeamSignoffStatus,
@@ -30,6 +34,7 @@ interface ChecklistBoardProps {
   teamSignoffs?: Record<string, TeamSignoffStatus>;
   onUpdateTeamSignoff?: (teamId: string, status: TeamSignoffStatus) => void;
   onCreateIssueFromItem: (item: QaChecklistItem) => void;
+  onSelectIssue?: (issue: Issue) => void;
 }
 
 export function ChecklistBoard({
@@ -38,11 +43,13 @@ export function ChecklistBoard({
   teamSignoffs,
   onUpdateTeamSignoff,
   onCreateIssueFromItem,
+  onSelectIssue,
 }: ChecklistBoardProps) {
   const {
     teams,
     user,
     checklistItems,
+    issues,
     addChecklistItems,
     updateChecklistItem,
     deleteChecklistItem,
@@ -59,18 +66,32 @@ export function ChecklistBoard({
     "ALL"
   );
   const [search, setSearch] = useState("");
+  const [detailItem, setDetailItem] = useState<QaChecklistItem | null>(null);
 
   // 인라인 신규 항목 추가 상태
   const [showAddRow, setShowAddRow] = useState(false);
   const [newTeamId, setNewTeamId] = useState(teams[0]?.id ?? "");
   const [newCategory, setNewCategory] = useState("기능 점검");
   const [newTitle, setNewTitle] = useState("");
+  const [newCheckMethod, setNewCheckMethod] = useState("");
   const [newPriority, setNewPriority] = useState<PriorityLevel>("medium");
 
   const cycleItems = useMemo(
     () => checklistItems.filter((item) => item.cycle_id === cycleId),
     [checklistItems, cycleId]
   );
+
+  const issuesByItemId = useMemo(() => {
+    const map = new Map<string, Issue[]>();
+    for (const issue of issues) {
+      if (issue.cycle_id === cycleId && issue.checklist_item_id) {
+        const list = map.get(issue.checklist_item_id) ?? [];
+        list.push(issue);
+        map.set(issue.checklist_item_id, list);
+      }
+    }
+    return map;
+  }, [cycleId, issues]);
 
   const teamMap = useMemo(
     () => new Map(teams.map((t) => [t.id, t])),
@@ -111,11 +132,13 @@ export function ChecklistBoard({
         team_id: targetTeam,
         category: newCategory.trim() || "일반",
         title: newTitle.trim(),
+        check_method: newCheckMethod.trim(),
         priority: newPriority,
         assignee_name: user.full_name,
       },
     ]);
     setNewTitle("");
+    setNewCheckMethod("");
     setShowAddRow(false);
   };
 
@@ -286,7 +309,8 @@ export function ChecklistBoard({
           <select
             value={selectedTeamId !== "ALL" ? selectedTeamId : newTeamId}
             onChange={(e) => setNewTeamId(e.target.value)}
-            className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+            disabled={selectedTeamId !== "ALL"}
+            className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-100 disabled:text-slate-500"
           >
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
@@ -304,7 +328,7 @@ export function ChecklistBoard({
             required
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="새 QA 점검 항목 제목을 입력하세요..."
+            placeholder="점검 항목 제목"
             className="sm:col-span-5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
           />
           <select
@@ -323,6 +347,12 @@ export function ChecklistBoard({
           >
             추가 저장
           </button>
+          <input
+            value={newCheckMethod}
+            onChange={(e) => setNewCheckMethod(e.target.value)}
+            placeholder="(선택) 확인 방법 / 통과 기준"
+            className="sm:col-span-12 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+          />
         </form>
       )}
 
@@ -347,13 +377,14 @@ export function ChecklistBoard({
                   colSpan={7}
                   className="px-4 py-10 text-center text-xs text-slate-400"
                 >
-                  조건에 맞는 체크리스트 항목이 없습니다.
+                  표시할 항목이 없습니다.
                 </td>
               </tr>
             ) : (
               filteredItems.map((item) => {
                 const team = teamMap.get(item.team_id);
                 const statusMeta = CHECKLIST_STATUS_META[item.status];
+                const linkedIssues = issuesByItemId.get(item.id) ?? [];
                 return (
                   <tr
                     key={item.id}
@@ -388,9 +419,25 @@ export function ChecklistBoard({
 
                     <td className="px-3 py-3 align-top">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-slate-900">
+                        <button
+                          type="button"
+                          onClick={() => setDetailItem(item)}
+                          className="text-left font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
+                          title="상세 기준 수정 및 증적 스크린샷 첨부"
+                        >
                           {item.title}
-                        </span>
+                        </button>
+                        {(item.evidence_images?.length ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setDetailItem(item)}
+                            className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700"
+                            title="첨부된 증적 스크린샷 보기"
+                          >
+                            <ImageIcon className="h-2.5 w-2.5" />
+                            {item.evidence_images?.length}
+                          </button>
+                        )}
                         {item.ai_generated && (
                           <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
                             <Sparkles className="h-2.5 w-2.5" />
@@ -413,6 +460,24 @@ export function ChecklistBoard({
                         <p className="mt-0.5 text-[11px] text-slate-400">
                           방법: {item.check_method}
                         </p>
+                      )}
+                      {linkedIssues.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          {linkedIssues.map((linked) => (
+                            <button
+                              key={linked.id}
+                              type="button"
+                              onClick={() => onSelectIssue?.(linked)}
+                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold transition hover:opacity-80 ${
+                                ISSUE_STATUS_META[linked.status].badgeClass
+                              }`}
+                              title={`${linked.issue_key}: ${linked.title}`}
+                            >
+                              <Bug className="h-2.5 w-2.5" />
+                              {linked.issue_key}
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </td>
 
@@ -439,6 +504,7 @@ export function ChecklistBoard({
 
                     <td className="px-3 py-3 align-top">
                       <input
+                        key={`assignee-${item.id}-${item.assignee_name}`}
                         defaultValue={item.assignee_name}
                         onBlur={(e) => {
                           if (e.target.value !== item.assignee_name) {
@@ -454,6 +520,7 @@ export function ChecklistBoard({
 
                     <td className="px-3 py-3 align-top">
                       <input
+                        key={`note-${item.id}-${item.evidence_note}`}
                         defaultValue={item.evidence_note}
                         onBlur={(e) => {
                           if (e.target.value !== item.evidence_note) {
@@ -462,7 +529,7 @@ export function ChecklistBoard({
                             });
                           }
                         }}
-                        placeholder="테스트 결과/URL/메모 입력..."
+                        placeholder="확인 메모 입력"
                         className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-slate-700 outline-none hover:border-slate-200 focus:border-indigo-400 focus:bg-white"
                       />
                     </td>
@@ -484,7 +551,11 @@ export function ChecklistBoard({
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteChecklistItem(item.id)}
+                          onClick={() => {
+                            if (window.confirm("이 체크리스트 항목을 삭제할까요?")) {
+                              deleteChecklistItem(item.id);
+                            }
+                          }}
                           className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                           title="항목 삭제"
                         >
@@ -499,6 +570,12 @@ export function ChecklistBoard({
           </tbody>
         </table>
       </div>
+
+      <ChecklistItemDrawer
+        item={detailItem}
+        onClose={() => setDetailItem(null)}
+        onCreateIssueFromItem={onCreateIssueFromItem}
+      />
     </div>
   );
 }

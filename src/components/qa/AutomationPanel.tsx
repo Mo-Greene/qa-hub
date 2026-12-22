@@ -93,8 +93,8 @@ export function AutomationPanel({
     );
     setApplyNotice(
       count > 0
-        ? `자동화 규칙이 연결된 체크리스트 ${count}개 항목에 점검 결과와 증적을 자동 반영했습니다.`
-        : "현재 사이클에 자동화 규칙 키가 매칭되는 체크리스트 항목이 없습니다."
+        ? `체크리스트 ${count}건에 결과를 반영했습니다.`
+        : "매칭되는 자동화 체크리스트 항목이 없습니다."
     );
   };
 
@@ -109,12 +109,10 @@ export function AutomationPanel({
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
               <Bot className="h-5 w-5 text-violet-600" />
-              웹서비스 자동화 QA 진단
+              URL 자동 점검
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              대상 URL을 스캔해 HTTP 상태·속도, 보안 헤더, SEO/OG, 이미지 alt
-              접근성, GA4/GTM 트래커, 깨진 링크(및 Playwright 브라우저 진단)를
-              자동으로 점검합니다.
+              HTTP 상태, 보안 헤더, SEO, 이미지 alt, 트래커, 깨진 링크를 확인합니다.
             </p>
           </div>
         </div>
@@ -139,10 +137,8 @@ export function AutomationPanel({
             }
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-violet-500"
           >
-            <option value="light">고속 웹 스캐너 (기본 · 수 초 소요)</option>
-            <option value="playwright">
-              Playwright 브라우저 심층 진단 (콘솔·반응형 캡처·dataLayer)
-            </option>
+            <option value="light">기본 점검 (빠름)</option>
+            <option value="playwright">브라우저 점검 (Playwright)</option>
           </select>
 
           <button
@@ -153,12 +149,12 @@ export function AutomationPanel({
             {running ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                진단 실행 중...
+                점검 중...
               </>
             ) : (
               <>
                 <Play className="h-4 w-4" />
-                자동 QA 실행
+                점검 실행
               </>
             )}
           </button>
@@ -361,8 +357,7 @@ export function AutomationPanel({
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
-          아직 이 QA 사이클에서 자동화 진단을 실행하지 않았습니다. 상단에서 URL을
-          확인하고 <strong>자동 QA 실행</strong>을 눌러보세요.
+          실행 이력이 없습니다.
         </div>
       )}
     </div>

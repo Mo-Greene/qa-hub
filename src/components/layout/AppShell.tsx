@@ -14,6 +14,7 @@ import {
   PanelLeftOpen,
   RotateCcw,
   ShieldCheck,
+  Siren,
   Sparkles,
   X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { href: "/", label: "QA 대시보드", icon: LayoutDashboard },
   { href: "/projects", label: "QA 이슈 (프로젝트·배포)", icon: FolderKanban },
   { href: "/templates", label: "팀별 표준 템플릿", icon: CheckSquare },
+  { href: "/incidents", label: "전사이트 장애일지", icon: Siren },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -53,9 +55,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     mode,
     loading,
     user,
+    teams,
     currentTeam,
     isDevAdmin,
     setDemoPersona,
+    updateMyTeam,
     signOut,
     resetDemoData,
   } = useQa();
@@ -86,7 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
               <p className="truncate text-[11px] text-slate-500">
-                웹서비스 품질 관리
+                사내 QA 관리
               </p>
             </div>
           )}
@@ -164,9 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => {
                   if (
-                    window.confirm(
-                      "등록한 로컬 데이터를 모두 비우고 초기 빈 상태로 되돌릴까요?"
-                    )
+                    window.confirm("로컬 데이터를 초기화할까요?")
                   ) {
                     resetDemoData();
                   }
@@ -205,9 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => {
                     if (
-                      window.confirm(
-                        "등록한 로컬 데이터를 모두 비우고 초기 빈 상태로 되돌릴까요?"
-                      )
+                      window.confirm("로컬 데이터를 초기화할까요?")
                     ) {
                       resetDemoData();
                     }
@@ -221,8 +221,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <p className="mt-1 text-[11px] leading-relaxed opacity-85">
               {mode === "supabase"
-                ? "PostgreSQL · Storage · Google OAuth 연동 중"
-                : ".env.local에 Supabase 키 설정 시 클라우드 DB로 자동 전환됩니다."}
+                ? "클라우드 DB 연결됨"
+                : "로컬 브라우저에 저장됩니다."}
             </p>
           </div>
         )}
@@ -295,9 +295,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             )}
             <span className="hidden truncate text-slate-400 xl:inline">
-              {isDevAdmin
-                ? "모든 팀의 QA 이슈·체크리스트·결함을 통합 관리합니다"
-                : "내 팀의 체크리스트와 내 팀이 등록한 QA만 표시됩니다"}
+              {pathname.startsWith("/incidents")
+                ? "전 팀원 공용 장애일지"
+                : isDevAdmin
+                ? "전체 팀 QA 조회·관리"
+                : "소속 팀 QA 표시"}
             </span>
           </div>
 
@@ -332,6 +334,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             ) : (
               <div className="flex items-center gap-2 text-xs">
+                {teams.length > 0 && (
+                  <select
+                    value={user.team_code ?? currentTeam?.code ?? ""}
+                    onChange={(e) => {
+                      updateMyTeam(e.target.value).catch(() => undefined);
+                    }}
+                    aria-label="내 소속 팀 선택"
+                    className="max-w-[130px] truncate rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                  >
+                    {teams.map((t) => (
+                      <option key={t.id} value={t.code}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
                   {user.full_name.slice(0, 1)}
                 </div>
@@ -363,7 +381,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-4 sm:p-6">
           {loading ? (
             <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-              QA 워크스페이스 데이터를 불러오는 중입니다...
+              불러오는 중...
             </div>
           ) : (
             children

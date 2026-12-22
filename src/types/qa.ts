@@ -94,6 +94,15 @@ export interface AutomationFinding {
   recommendation?: string;
 }
 
+export interface ChecklistEvidenceImage {
+  id: string;
+  file_path: string;
+  public_url: string;
+  file_name: string;
+  uploaded_by: string;
+  created_at: string;
+}
+
 export interface QaChecklistItem {
   id: string;
   cycle_id: string;
@@ -107,6 +116,7 @@ export interface QaChecklistItem {
   status: ChecklistStatus;
   assignee_name: string;
   evidence_note: string;
+  evidence_images?: ChecklistEvidenceImage[];
   automation_rule_key?: string | null;
   auto_result?: AutomationFinding | null;
   ai_generated: boolean;
@@ -196,6 +206,72 @@ export interface AutomationRun {
   created_at: string;
 }
 
+export type IncidentDetectionType = "external" | "internal" | "";
+
+export type IncidentDetectionChannel =
+  | "기관 연락"
+  | "사용자 신고"
+  | "모니터링 알람"
+  | "내부 점검"
+  | "기타"
+  | "";
+
+export type IncidentStatus = "received" | "in_progress" | "resolved" | "monitoring";
+
+export type PreventionStatus = "not_started" | "in_progress" | "completed";
+
+export interface IncidentPlatform {
+  id: string;
+  name: string;
+  service_url: string;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface IncidentLog {
+  id: string;
+  platform_id: string;
+  occurred_at: string;
+  detected_at: string;
+  detection_type: IncidentDetectionType;
+  detection_channel: IncidentDetectionChannel;
+  detector_name: string;
+  target_system: string;
+  symptom: string;
+  root_cause: string;
+  resolution_action: string;
+  resolver_name: string;
+  resolved_at: string;
+  status: IncidentStatus;
+  prevention_action: string;
+  prevention_owner: string;
+  prevention_due_date: string;
+  prevention_status: PreventionStatus;
+  notes: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ActivityTargetType =
+  | "cycle"
+  | "checklist"
+  | "issue"
+  | "signoff"
+  | "incident";
+
+export interface ActivityLog {
+  id: string;
+  cycle_id?: string | null;
+  target_type: ActivityTargetType;
+  target_id: string;
+  action: string;
+  before_value?: string | null;
+  after_value?: string | null;
+  actor_name: string;
+  created_at: string;
+}
+
 export interface QaStoreSnapshot {
   teams: Team[];
   projects: Project[];
@@ -204,4 +280,7 @@ export interface QaStoreSnapshot {
   checklistItems: QaChecklistItem[];
   issues: Issue[];
   automationRuns: AutomationRun[];
+  incidentPlatforms: IncidentPlatform[];
+  incidentLogs: IncidentLog[];
+  activityLogs: ActivityLog[];
 }

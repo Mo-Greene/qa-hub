@@ -9,20 +9,40 @@ import React, {
   useState,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createInitialDemoSnapshot } from "@/lib/data/seedData";
-import { generateId } from "@/lib/utils/format";
-import { compressScreenshotFile } from "@/lib/utils/image";
+import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  DEFAULT_INCIDENT_PLATFORMS,
+  createInitialDemoSnapshot,
+} from "@/lib/data/seedData";
+import {
+  CHECKLIST_STATUS_META,
+  CYCLE_STATUS_META,
+  INCIDENT_STATUS_META,
+  ISSUE_STATUS_META,
+  TEAM_SIGNOFF_META,
+  generateId,
+} from "@/lib/utils/format";
+import { compressScreenshotFile, fileToDataUrl } from "@/lib/utils/image";
+import { sendWebhookNotification } from "@/lib/notifications/webhook";
 import type {
+  ActivityLog,
+  ActivityTargetType,
   AutomationFinding,
   AutomationRun,
+  ChecklistEvidenceImage,
   ChecklistStatus,
   ChecklistTemplate,
+  IncidentDetectionChannel,
+  IncidentDetectionType,
+  IncidentLog,
+  IncidentPlatform,
+  IncidentStatus,
   Issue,
   IssueAttachment,
   IssueComment,
   IssueSeverity,
   IssueStatus,
+  PreventionStatus,
   PriorityLevel,
   Project,
   QaChecklistItem,
@@ -141,6 +161,32 @@ interface CreateIssueInput {
   reporter_name?: string;
 }
 
+interface CreateIncidentPlatformInput {
+  name: string;
+  service_url?: string;
+}
+
+export interface CreateIncidentLogInput {
+  platform_id: string;
+  occurred_at: string;
+  detected_at?: string;
+  detection_type: IncidentDetectionType;
+  detection_channel: IncidentDetectionChannel;
+  detector_name?: string;
+  target_system?: string;
+  symptom: string;
+  root_cause?: string;
+  resolution_action?: string;
+  resolver_name?: string;
+  resolved_at?: string;
+  status: IncidentStatus;
+  prevention_action?: string;
+  prevention_owner?: string;
+  prevention_due_date?: string;
+  prevention_status: PreventionStatus;
+  notes?: string;
+}
+
 interface QaContextValue {
   mode: "supabase" | "demo";
   loading: boolean;
@@ -148,6 +194,7 @@ interface QaContextValue {
   currentTeam: Team | null;
   isDevAdmin: boolean;
   setDemoPersona: (persona: UserProfile) => void;
+  updateMyTeam: (teamCode: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetDemoData: () => void;
 
@@ -158,9 +205,17 @@ interface QaContextValue {
   checklistItems: QaChecklistItem[];
   issues: Issue[];
   automationRuns: AutomationRun[];
+  incidentPlatforms: IncidentPlatform[];
+  incidentLogs: IncidentLog[];
+  activityLogs: ActivityLog[];
 
   createTeam: (input: CreateTeamInput) => Promise<Team>;
   createProject: (input: CreateProjectInput) => Promise<Project>;
+  updateProject: (
+    projectId: string,
+    patch: Partial<Pick<Project, "name" | "target_url" | "description">>
+  ) => Promise<void>;
+  deleteProject: (projectId: string) => Promise<void>;
   createCycle: (input: CreateCycleInput) => Promise<QaCycle>;
   updateCycle: (
     cycleId: string,
@@ -171,6 +226,7 @@ interface QaContextValue {
       >
     >
   ) => Promise<void>;
+  deleteCycle: (cycleId: string) => Promise<void>;
 
   createTemplate: (input: CreateTemplateInput) => Promise<ChecklistTemplate>;
   deleteTemplate: (templateId: string) => Promise<void>;
@@ -181,10 +237,25 @@ interface QaContextValue {
     patch: Partial<
       Pick<
         QaChecklistItem,
-        "status" | "assignee_name" | "evidence_note" | "auto_result" | "priority" | "title"
+        | "status"
+        | "assignee_name"
+        | "evidence_note"
+        | "evidence_images"
+        | "auto_result"
+        | "priority"
+        | "title"
+        | "category"
+        | "description"
+        | "check_method"
       >
     >
   ) => Promise<void>;
+  addChecklistEvidenceImage: (
+    itemId: string,
+    file: File,
+    options?: { skipCompress?: boolean; previewUrl?: string }
+  ) => Promise<ChecklistEvidenceImage>;
+  removeChecklistEvidenceImage: (itemId: string, imageId: string) => Promise<void>;
   deleteChecklistItem: (itemId: string) => Promise<void>;
   applyAutomationFindingsToCycle: (
     cycleId: string,
@@ -212,10 +283,24 @@ interface QaContextValue {
   ) => Promise<void>;
   deleteIssue: (issueId: string) => Promise<void>;
   addIssueComment: (issueId: string, content: string) => Promise<IssueComment>;
-  addIssueAttachment: (issueId: string, file: File) => Promise<IssueAttachment>;
+  addIssueAttachment: (
+    issueId: string,
+    file: File,
+    options?: { skipCompress?: boolean; previewUrl?: string }
+  ) => Promise<IssueAttachment>;
   removeIssueAttachment: (issueId: string, attachmentId: string) => Promise<void>;
 
   saveAutomationRun: (run: AutomationRun) => Promise<AutomationRun>;
+
+  createIncidentPlatform: (
+    input: CreateIncidentPlatformInput
+  ) => Promise<IncidentPlatform>;
+  createIncidentLog: (input: CreateIncidentLogInput) => Promise<IncidentLog>;
+  updateIncidentLog: (
+    logId: string,
+    patch: Partial<CreateIncidentLogInput>
+  ) => Promise<void>;
+  deleteIncidentLog: (logId: string) => Promise<void>;
 }
 
 const QaContext = createContext<QaContextValue | null>(null);
@@ -231,7 +316,18 @@ function readDemoStore(): QaStoreSnapshot {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
-    return JSON.parse(raw) as QaStoreSnapshot;
+    const parsed = JSON.parse(raw) as Partial<QaStoreSnapshot>;
+    const fallback = createInitialDemoSnapshot();
+    return {
+      ...fallback,
+      ...parsed,
+      incidentPlatforms:
+        parsed.incidentPlatforms && parsed.incidentPlatforms.length > 0
+          ? parsed.incidentPlatforms
+          : DEFAULT_INCIDENT_PLATFORMS,
+      incidentLogs: parsed.incidentLogs ?? [],
+      activityLogs: parsed.activityLogs ?? [],
+    };
   } catch {
     return createInitialDemoSnapshot();
   }
@@ -288,6 +384,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
     async function bootstrap() {
       const configured = isSupabaseConfigured();
       const demoCookie =
+        isDemoModeEnabled() &&
         typeof document !== "undefined" &&
         document.cookie.includes("qa_hub_demo=1");
 
@@ -332,6 +429,9 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
           commentsRes,
           runsRes,
           profileRes,
+          incidentPlatformsRes,
+          incidentLogsRes,
+          activityLogsRes,
         ] = await Promise.all([
           supabase.from("teams").select("*").order("sort_order"),
           supabase
@@ -359,6 +459,16 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .eq("id", authUser.id)
             .maybeSingle(),
+          supabase.from("incident_platforms").select("*").order("sort_order"),
+          supabase
+            .from("incident_logs")
+            .select("*")
+            .order("occurred_at", { ascending: false }),
+          supabase
+            .from("activity_logs")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(300),
         ]);
 
         if (!active) return;
@@ -409,6 +519,10 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
           checklistItems: (itemsRes.data ?? []) as QaChecklistItem[],
           issues: mergedIssues,
           automationRuns: (runsRes.data ?? []) as AutomationRun[],
+          incidentPlatforms: (incidentPlatformsRes.data ??
+            []) as IncidentPlatform[],
+          incidentLogs: (incidentLogsRes.data ?? []) as IncidentLog[],
+          activityLogs: (activityLogsRes.data ?? []) as ActivityLog[],
         });
       } catch {
         if (!active) return;
@@ -432,6 +546,27 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const updateMyTeam = useCallback(
+    async (teamCode: string) => {
+      const prevTeamCode = user.team_code;
+      setUser((prev) => ({ ...prev, team_code: teamCode }));
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("profiles")
+            .update({ team_code: teamCode })
+            .eq("id", user.id);
+          if (error) {
+            setUser((prev) => ({ ...prev, team_code: prevTeamCode }));
+            throw error;
+          }
+        }
+      }
+    },
+    [mode, user.id, user.team_code]
+  );
+
   const signOut = useCallback(async () => {
     if (typeof document !== "undefined") {
       document.cookie = "qa_hub_demo=; path=/; max-age=0";
@@ -450,6 +585,58 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
     writeDemoStore(fresh);
     setStore(fresh);
   }, []);
+
+  const recordActivity = useCallback(
+    (entry: {
+      cycle_id?: string | null;
+      target_type: ActivityTargetType;
+      target_id: string;
+      action: string;
+      before_value?: string | null;
+      after_value?: string | null;
+    }) => {
+      const log: ActivityLog = {
+        id: generateId(),
+        cycle_id: entry.cycle_id ?? null,
+        target_type: entry.target_type,
+        target_id: entry.target_id,
+        action: entry.action,
+        before_value: entry.before_value ?? null,
+        after_value: entry.after_value ?? null,
+        actor_name: user.full_name,
+        created_at: new Date().toISOString(),
+      };
+
+      if (mode === "supabase") {
+        setStore((prev) => ({
+          ...prev,
+          activityLogs: [log, ...prev.activityLogs].slice(0, 300),
+        }));
+        const supabase = createClient();
+        if (supabase) {
+          supabase
+            .from("activity_logs")
+            .insert({
+              cycle_id: log.cycle_id,
+              target_type: log.target_type,
+              target_id: log.target_id,
+              action: log.action,
+              before_value: log.before_value,
+              after_value: log.after_value,
+              actor_name: log.actor_name,
+            })
+            .then(() => undefined);
+        }
+        return;
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        activityLogs: [log, ...prev.activityLogs].slice(0, 300),
+      }));
+    },
+    [mode, persistDemo, user.full_name]
+  );
 
   const createTeam = useCallback(
     async (input: CreateTeamInput): Promise<Team> => {
@@ -541,10 +728,127 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
     [mode, persistDemo, user.id]
   );
 
+  const updateProject = useCallback(
+    async (
+      projectId: string,
+      patch: Partial<Pick<Project, "name" | "target_url" | "description">>
+    ) => {
+      const cleaned = {
+        ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+        ...(patch.target_url !== undefined
+          ? { target_url: patch.target_url.trim() }
+          : {}),
+        ...(patch.description !== undefined
+          ? { description: patch.description.trim() }
+          : {}),
+      };
+      if (mode === "supabase") {
+        let prevProject: Project | undefined;
+        setStore((prev) => {
+          prevProject = prev.projects.find((p) => p.id === projectId);
+          return {
+            ...prev,
+            projects: prev.projects.map((p) =>
+              p.id === projectId ? { ...p, ...cleaned } : p
+            ),
+          };
+        });
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("projects")
+            .update(cleaned)
+            .eq("id", projectId);
+          if (error) {
+            if (prevProject) {
+              const rollback = prevProject;
+              setStore((prev) => ({
+                ...prev,
+                projects: prev.projects.map((p) =>
+                  p.id === projectId ? rollback : p
+                ),
+              }));
+            }
+            throw error;
+          }
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) =>
+          p.id === projectId ? { ...p, ...cleaned } : p
+        ),
+      }));
+    },
+    [mode, persistDemo]
+  );
+
+  const deleteProject = useCallback(
+    async (projectId: string) => {
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("projects")
+            .delete()
+            .eq("id", projectId);
+          if (error) throw error;
+          setStore((prev) => {
+            const removedCycleIds = new Set(
+              prev.cycles
+                .filter((c) => c.project_id === projectId)
+                .map((c) => c.id)
+            );
+            return {
+              ...prev,
+              projects: prev.projects.filter((p) => p.id !== projectId),
+              cycles: prev.cycles.filter((c) => c.project_id !== projectId),
+              checklistItems: prev.checklistItems.filter(
+                (i) => !removedCycleIds.has(i.cycle_id)
+              ),
+              issues: prev.issues.filter((i) => i.project_id !== projectId),
+              automationRuns: prev.automationRuns.filter(
+                (r) => !removedCycleIds.has(r.cycle_id)
+              ),
+            };
+          });
+          return;
+        }
+      }
+
+      persistDemo((prev) => {
+        const removedCycleIds = new Set(
+          prev.cycles
+            .filter((c) => c.project_id === projectId)
+            .map((c) => c.id)
+        );
+        return {
+          ...prev,
+          projects: prev.projects.filter((p) => p.id !== projectId),
+          cycles: prev.cycles.filter((c) => c.project_id !== projectId),
+          checklistItems: prev.checklistItems.filter(
+            (i) => !removedCycleIds.has(i.cycle_id)
+          ),
+          issues: prev.issues.filter((i) => i.project_id !== projectId),
+          automationRuns: prev.automationRuns.filter(
+            (r) => !removedCycleIds.has(r.cycle_id)
+          ),
+        };
+      });
+    },
+    [mode, persistDemo]
+  );
+
   const createCycle = useCallback(
     async (input: CreateCycleInput): Promise<QaCycle> => {
       const now = new Date().toISOString();
-      const qaKey = `QA-${100 + store.cycles.length + 1}`;
+      const maxQaNum = store.cycles.reduce((max, c) => {
+        const m = /^QA-(\d+)$/.exec(c.qa_key ?? "");
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 100);
+      const qaKey = `QA-${maxQaNum + 1}`;
       const scope: QaIssueScope = input.scope ?? "release";
       const ownerTeamId = currentTeam?.id ?? input.teamIds[0] ?? null;
       const effectiveTeamIds =
@@ -614,6 +918,20 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             cycles: [savedCycle, ...prev.cycles],
             checklistItems: [...prev.checklistItems, ...savedItems],
           }));
+          recordActivity({
+            cycle_id: savedCycle.id,
+            target_type: "cycle",
+            target_id: savedCycle.id,
+            action: `${savedCycle.qa_key || "QA"} 생성 (${savedCycle.title})`,
+            after_value: CYCLE_STATUS_META[savedCycle.status].label,
+          });
+          sendWebhookNotification({
+            event: "cycle_created",
+            title: `${savedCycle.qa_key || "QA"} ${savedCycle.title}`,
+            summary: `버전 ${savedCycle.release_version} · 체크리스트 ${savedItems.length}건`,
+            actor: user.full_name,
+            url: savedCycle.target_url,
+          });
           return savedCycle;
         }
       }
@@ -648,6 +966,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         status: "todo",
         assignee_name: "",
         evidence_note: "",
+        evidence_images: [],
         automation_rule_key: tpl.automation_rule_key ?? null,
         auto_result: null,
         ai_generated: false,
@@ -660,9 +979,32 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         cycles: [newCycle, ...prev.cycles],
         checklistItems: [...prev.checklistItems, ...newItems],
       }));
+      recordActivity({
+        cycle_id: newCycle.id,
+        target_type: "cycle",
+        target_id: newCycle.id,
+        action: `${newCycle.qa_key || "QA"} 생성 (${newCycle.title})`,
+        after_value: CYCLE_STATUS_META[newCycle.status].label,
+      });
+      sendWebhookNotification({
+        event: "cycle_created",
+        title: `${newCycle.qa_key || "QA"} ${newCycle.title}`,
+        summary: `버전 ${newCycle.release_version} · 체크리스트 ${newItems.length}건`,
+        actor: user.full_name,
+        url: newCycle.target_url,
+      });
       return newCycle;
     },
-    [currentTeam?.id, mode, persistDemo, store.cycles.length, store.templates, user.id]
+    [
+      currentTeam?.id,
+      mode,
+      persistDemo,
+      recordActivity,
+      store.cycles,
+      store.templates,
+      user.full_name,
+      user.id,
+    ]
   );
 
   const updateCycle = useCallback(
@@ -675,26 +1017,82 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         >
       >
     ) => {
+      const existing = store.cycles.find((c) => c.id === cycleId);
       const finalPatch: Partial<QaCycle> = { ...patch };
       if (patch.status === "completed" && !patch.completed_at) {
         finalPatch.completed_at = new Date().toISOString();
       }
 
+      const logCycleChange = () => {
+        if (!existing) return;
+        if (patch.status && patch.status !== existing.status) {
+          recordActivity({
+            cycle_id: cycleId,
+            target_type: "cycle",
+            target_id: cycleId,
+            action: "QA 상태 변경",
+            before_value: CYCLE_STATUS_META[existing.status].label,
+            after_value: CYCLE_STATUS_META[patch.status].label,
+          });
+        }
+        if (patch.team_signoffs) {
+          for (const [tid, nextStatus] of Object.entries(patch.team_signoffs)) {
+            const prevStatus = existing.team_signoffs?.[tid] ?? "pending";
+            if (prevStatus !== nextStatus) {
+              const teamName =
+                store.teams.find((t) => t.id === tid)?.name ?? "팀";
+              recordActivity({
+                cycle_id: cycleId,
+                target_type: "signoff",
+                target_id: `${cycleId}:${tid}`,
+                action: `${teamName} 검수 상태 변경`,
+                before_value: TEAM_SIGNOFF_META[prevStatus].label,
+                after_value: TEAM_SIGNOFF_META[nextStatus].label,
+              });
+              if (nextStatus === "approved" || nextStatus === "rejected") {
+                sendWebhookNotification({
+                  event: "team_signoff",
+                  title: `${existing.qa_key || "QA"} ${existing.title}`,
+                  summary: `${teamName} 검수: ${TEAM_SIGNOFF_META[nextStatus].label}`,
+                  actor: user.full_name,
+                  url: existing.target_url,
+                });
+              }
+            }
+          }
+        }
+      };
+
       if (mode === "supabase") {
-        // 낙관적 UI: 0ms 즉각 화면 반영 후 백그라운드 DB 저장
-        setStore((prev) => ({
-          ...prev,
-          cycles: prev.cycles.map((c) =>
-            c.id === cycleId ? { ...c, ...finalPatch } : c
-          ),
-        }));
+        let prevCycle: QaCycle | undefined;
+        setStore((prev) => {
+          prevCycle = prev.cycles.find((c) => c.id === cycleId);
+          return {
+            ...prev,
+            cycles: prev.cycles.map((c) =>
+              c.id === cycleId ? { ...c, ...finalPatch } : c
+            ),
+          };
+        });
         const supabase = createClient();
         if (supabase) {
           const { error } = await supabase
             .from("qa_cycles")
             .update(finalPatch)
             .eq("id", cycleId);
-          if (error) throw error;
+          if (error) {
+            if (prevCycle) {
+              const rollback = prevCycle;
+              setStore((prev) => ({
+                ...prev,
+                cycles: prev.cycles.map((c) =>
+                  c.id === cycleId ? rollback : c
+                ),
+              }));
+            }
+            throw error;
+          }
+          logCycleChange();
           return;
         }
       }
@@ -704,6 +1102,51 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         cycles: prev.cycles.map((c) =>
           c.id === cycleId ? { ...c, ...finalPatch } : c
         ),
+      }));
+      logCycleChange();
+    },
+    [mode, persistDemo, recordActivity, store.cycles, store.teams, user.full_name]
+  );
+
+  const deleteCycle = useCallback(
+    async (cycleId: string) => {
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("qa_cycles")
+            .delete()
+            .eq("id", cycleId);
+          if (error) throw error;
+          setStore((prev) => ({
+            ...prev,
+            cycles: prev.cycles.filter((c) => c.id !== cycleId),
+            checklistItems: prev.checklistItems.filter(
+              (i) => i.cycle_id !== cycleId
+            ),
+            issues: prev.issues.filter((i) => i.cycle_id !== cycleId),
+            automationRuns: prev.automationRuns.filter(
+              (r) => r.cycle_id !== cycleId
+            ),
+            activityLogs: prev.activityLogs.filter(
+              (l) => l.cycle_id !== cycleId
+            ),
+          }));
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        cycles: prev.cycles.filter((c) => c.id !== cycleId),
+        checklistItems: prev.checklistItems.filter(
+          (i) => i.cycle_id !== cycleId
+        ),
+        issues: prev.issues.filter((i) => i.cycle_id !== cycleId),
+        automationRuns: prev.automationRuns.filter(
+          (r) => r.cycle_id !== cycleId
+        ),
+        activityLogs: prev.activityLogs.filter((l) => l.cycle_id !== cycleId),
       }));
     },
     [mode, persistDemo]
@@ -863,26 +1306,65 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<
         Pick<
           QaChecklistItem,
-          "status" | "assignee_name" | "evidence_note" | "auto_result" | "priority" | "title"
+          | "status"
+          | "assignee_name"
+          | "evidence_note"
+          | "evidence_images"
+          | "auto_result"
+          | "priority"
+          | "title"
+          | "category"
+          | "description"
+          | "check_method"
         >
       >
     ) => {
       const now = new Date().toISOString();
+      const existing = store.checklistItems.find((item) => item.id === itemId);
+
+      const logChecklistChange = () => {
+        if (existing && patch.status && patch.status !== existing.status) {
+          recordActivity({
+            cycle_id: existing.cycle_id,
+            target_type: "checklist",
+            target_id: itemId,
+            action: `체크리스트: ${existing.title.slice(0, 36)}`,
+            before_value: CHECKLIST_STATUS_META[existing.status].label,
+            after_value: CHECKLIST_STATUS_META[patch.status].label,
+          });
+        }
+      };
+
       if (mode === "supabase") {
-        // 낙관적 UI: 체크리스트 상태 변경 시 0ms 즉시 반응
-        setStore((prev) => ({
-          ...prev,
-          checklistItems: prev.checklistItems.map((item) =>
-            item.id === itemId ? { ...item, ...patch, updated_at: now } : item
-          ),
-        }));
+        let prevItem: QaChecklistItem | undefined;
+        setStore((prev) => {
+          prevItem = prev.checklistItems.find((item) => item.id === itemId);
+          return {
+            ...prev,
+            checklistItems: prev.checklistItems.map((item) =>
+              item.id === itemId ? { ...item, ...patch, updated_at: now } : item
+            ),
+          };
+        });
         const supabase = createClient();
         if (supabase) {
           const { error } = await supabase
             .from("qa_checklist_items")
             .update(patch)
             .eq("id", itemId);
-          if (error) throw error;
+          if (error) {
+            if (prevItem) {
+              const rollback = prevItem;
+              setStore((prev) => ({
+                ...prev,
+                checklistItems: prev.checklistItems.map((item) =>
+                  item.id === itemId ? rollback : item
+                ),
+              }));
+            }
+            throw error;
+          }
+          logChecklistChange();
           return;
         }
       }
@@ -893,8 +1375,95 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
           item.id === itemId ? { ...item, ...patch, updated_at: now } : item
         ),
       }));
+      logChecklistChange();
     },
-    [mode, persistDemo]
+    [mode, persistDemo, recordActivity, store.checklistItems]
+  );
+
+  const addChecklistEvidenceImage = useCallback(
+    async (
+      itemId: string,
+      rawFile: File,
+      options?: { skipCompress?: boolean; previewUrl?: string }
+    ): Promise<ChecklistEvidenceImage> => {
+      const now = new Date().toISOString();
+      const file = options?.skipCompress
+        ? rawFile
+        : (await compressScreenshotFile(rawFile)).file;
+      const previewUrl = options?.skipCompress
+        ? options.previewUrl || (await fileToDataUrl(rawFile))
+        : await fileToDataUrl(file);
+
+      const currentImages =
+        store.checklistItems.find((i) => i.id === itemId)?.evidence_images ?? [];
+
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const ext = file.name.split(".").pop() || "webp";
+          const filePath = `checklists/${itemId}/${Date.now()}.${ext}`;
+          const { error: uploadError } = await supabase.storage
+            .from("qa-attachments")
+            .upload(filePath, file, { upsert: true });
+          if (uploadError) throw uploadError;
+
+          const { data: urlData } = supabase.storage
+            .from("qa-attachments")
+            .getPublicUrl(filePath);
+
+          const saved: ChecklistEvidenceImage = {
+            id: generateId(),
+            file_path: filePath,
+            public_url: urlData.publicUrl,
+            file_name: file.name,
+            uploaded_by: user.full_name,
+            created_at: now,
+          };
+          const nextImages = [...currentImages, saved];
+          await updateChecklistItem(itemId, { evidence_images: nextImages });
+          return saved;
+        }
+      }
+
+      const saved: ChecklistEvidenceImage = {
+        id: generateId(),
+        file_path: `demo/${file.name}`,
+        public_url: previewUrl,
+        file_name: file.name,
+        uploaded_by: user.full_name,
+        created_at: now,
+      };
+      await updateChecklistItem(itemId, {
+        evidence_images: [...currentImages, saved],
+      });
+      return saved;
+    },
+    [mode, store.checklistItems, updateChecklistItem, user.full_name]
+  );
+
+  const removeChecklistEvidenceImage = useCallback(
+    async (itemId: string, imageId: string) => {
+      const currentImages =
+        store.checklistItems.find((i) => i.id === itemId)?.evidence_images ?? [];
+      const target = currentImages.find((img) => img.id === imageId);
+      const nextImages = currentImages.filter((img) => img.id !== imageId);
+
+      await updateChecklistItem(itemId, { evidence_images: nextImages });
+
+      if (
+        mode === "supabase" &&
+        target?.file_path &&
+        !target.file_path.startsWith("demo/")
+      ) {
+        const supabase = createClient();
+        if (supabase) {
+          await supabase.storage
+            .from("qa-attachments")
+            .remove([target.file_path]);
+        }
+      }
+    },
+    [mode, store.checklistItems, updateChecklistItem]
   );
 
   const deleteChecklistItem = useCallback(
@@ -997,6 +1566,22 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             issues: [saved, ...prev.issues],
           }));
+          recordActivity({
+            cycle_id: saved.cycle_id ?? null,
+            target_type: "issue",
+            target_id: saved.id,
+            action: `결함 등록 (${saved.issue_key}: ${saved.title})`,
+            after_value: ISSUE_STATUS_META[saved.status].label.split(" ")[0],
+          });
+          if (saved.severity === "blocker" || saved.severity === "critical") {
+            sendWebhookNotification({
+              event: "critical_issue",
+              title: `[${saved.issue_key}] ${saved.title}`,
+              summary: `심각도: ${saved.severity.toUpperCase()} · ${saved.actual_result || saved.description || "확인 필요"}`,
+              actor: saved.reporter_name,
+              url: saved.environment?.url,
+            });
+          }
           return saved;
         }
       }
@@ -1035,9 +1620,32 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         ),
         issues: [created, ...prev.issues],
       }));
+      recordActivity({
+        cycle_id: created.cycle_id ?? null,
+        target_type: "issue",
+        target_id: created.id,
+        action: `결함 등록 (${created.issue_key}: ${created.title})`,
+        after_value: ISSUE_STATUS_META[created.status].label.split(" ")[0],
+      });
+      if (created.severity === "blocker" || created.severity === "critical") {
+        sendWebhookNotification({
+          event: "critical_issue",
+          title: `[${created.issue_key}] ${created.title}`,
+          summary: `심각도: ${created.severity.toUpperCase()} · ${created.actual_result || created.description || "확인 필요"}`,
+          actor: created.reporter_name,
+          url: created.environment?.url,
+        });
+      }
       return created;
     },
-    [mode, persistDemo, store.issues.length, store.projects, user.full_name]
+    [
+      mode,
+      persistDemo,
+      recordActivity,
+      store.issues.length,
+      store.projects,
+      user.full_name,
+    ]
   );
 
   const updateIssue = useCallback(
@@ -1060,24 +1668,53 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       >
     ) => {
       const now = new Date().toISOString();
+      const existing = store.issues.find((i) => i.id === issueId);
+
+      const logIssueChange = () => {
+        if (existing && patch.status && patch.status !== existing.status) {
+          recordActivity({
+            cycle_id: existing.cycle_id ?? null,
+            target_type: "issue",
+            target_id: issueId,
+            action: `${existing.issue_key} 상태 변경`,
+            before_value: ISSUE_STATUS_META[existing.status].label.split(" ")[0],
+            after_value: ISSUE_STATUS_META[patch.status].label.split(" ")[0],
+          });
+        }
+      };
 
       if (mode === "supabase") {
-        // 낙관적 UI: 이슈 상태/심각도/내용 변경 시 0ms 즉시 반응
-        setStore((prev) => ({
-          ...prev,
-          issues: prev.issues.map((issue) =>
-            issue.id === issueId
-              ? { ...issue, ...patch, updated_at: now }
-              : issue
-          ),
-        }));
+        let prevIssue: Issue | undefined;
+        setStore((prev) => {
+          prevIssue = prev.issues.find((issue) => issue.id === issueId);
+          return {
+            ...prev,
+            issues: prev.issues.map((issue) =>
+              issue.id === issueId
+                ? { ...issue, ...patch, updated_at: now }
+                : issue
+            ),
+          };
+        });
         const supabase = createClient();
         if (supabase) {
           const { error } = await supabase
             .from("issues")
             .update(patch)
             .eq("id", issueId);
-          if (error) throw error;
+          if (error) {
+            if (prevIssue) {
+              const rollback = prevIssue;
+              setStore((prev) => ({
+                ...prev,
+                issues: prev.issues.map((issue) =>
+                  issue.id === issueId ? rollback : issue
+                ),
+              }));
+            }
+            throw error;
+          }
+          logIssueChange();
           return;
         }
       }
@@ -1088,8 +1725,9 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
           issue.id === issueId ? { ...issue, ...patch, updated_at: now } : issue
         ),
       }));
+      logIssueChange();
     },
-    [mode, persistDemo]
+    [mode, persistDemo, recordActivity, store.issues]
   );
 
   const deleteIssue = useCallback(
@@ -1174,19 +1812,26 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addIssueAttachment = useCallback(
-    async (issueId: string, rawFile: File): Promise<IssueAttachment> => {
+    async (
+      issueId: string,
+      rawFile: File,
+      options?: { skipCompress?: boolean; previewUrl?: string }
+    ): Promise<IssueAttachment> => {
       const now = new Date().toISOString();
-      const compressed = await compressScreenshotFile(rawFile);
-      const file = compressed.file;
+      const file = options?.skipCompress
+        ? rawFile
+        : (await compressScreenshotFile(rawFile)).file;
+      const previewUrl = options?.skipCompress
+        ? options.previewUrl || (await fileToDataUrl(rawFile))
+        : await fileToDataUrl(file);
 
       if (mode === "supabase") {
-        // 낙관적 미리보기 즉시 표시 (업로드 중에도 화면에 바로 보임)
         const tempId = `temp-${generateId()}`;
         const optimisticAttachment: IssueAttachment = {
           id: tempId,
           issue_id: issueId,
           file_path: `uploading/${file.name}`,
-          public_url: compressed.previewUrl,
+          public_url: previewUrl,
           file_name: file.name,
           uploaded_by: user.full_name,
           created_at: now,
@@ -1210,42 +1855,59 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         if (supabase) {
           const ext = file.name.split(".").pop() || "webp";
           const filePath = `issues/${issueId}/${Date.now()}.${ext}`;
-          const { error: uploadError } = await supabase.storage
-            .from("qa-attachments")
-            .upload(filePath, file, { upsert: true });
-          if (uploadError) throw uploadError;
+          try {
+            const { error: uploadError } = await supabase.storage
+              .from("qa-attachments")
+              .upload(filePath, file, { upsert: true });
+            if (uploadError) throw uploadError;
 
-          const { data: urlData } = supabase.storage
-            .from("qa-attachments")
-            .getPublicUrl(filePath);
+            const { data: urlData } = supabase.storage
+              .from("qa-attachments")
+              .getPublicUrl(filePath);
 
-          const { data, error } = await supabase
-            .from("issue_attachments")
-            .insert({
-              issue_id: issueId,
-              file_path: filePath,
-              public_url: urlData.publicUrl,
-              file_name: file.name,
-              uploaded_by: user.full_name,
-            })
-            .select("*")
-            .single();
-          if (error) throw error;
-          const saved = data as IssueAttachment;
-          setStore((prev) => ({
-            ...prev,
-            issues: prev.issues.map((issue) =>
-              issue.id === issueId
-                ? {
-                    ...issue,
-                    attachments: (issue.attachments ?? []).map((a) =>
-                      a.id === tempId ? saved : a
-                    ),
-                  }
-                : issue
-            ),
-          }));
-          return saved;
+            const { data, error } = await supabase
+              .from("issue_attachments")
+              .insert({
+                issue_id: issueId,
+                file_path: filePath,
+                public_url: urlData.publicUrl,
+                file_name: file.name,
+                uploaded_by: user.full_name,
+              })
+              .select("*")
+              .single();
+            if (error) throw error;
+            const saved = data as IssueAttachment;
+            setStore((prev) => ({
+              ...prev,
+              issues: prev.issues.map((issue) =>
+                issue.id === issueId
+                  ? {
+                      ...issue,
+                      attachments: (issue.attachments ?? []).map((a) =>
+                        a.id === tempId ? saved : a
+                      ),
+                    }
+                  : issue
+              ),
+            }));
+            return saved;
+          } catch (err) {
+            setStore((prev) => ({
+              ...prev,
+              issues: prev.issues.map((issue) =>
+                issue.id === issueId
+                  ? {
+                      ...issue,
+                      attachments: (issue.attachments ?? []).filter(
+                        (a) => a.id !== tempId
+                      ),
+                    }
+                  : issue
+              ),
+            }));
+            throw err;
+          }
         }
       }
 
@@ -1253,7 +1915,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         id: generateId(),
         issue_id: issueId,
         file_path: `demo/${file.name}`,
-        public_url: compressed.previewUrl,
+        public_url: previewUrl,
         file_name: file.name,
         uploaded_by: user.full_name,
         created_at: now,
@@ -1280,11 +1942,19 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       if (mode === "supabase") {
         const supabase = createClient();
         if (supabase) {
+          const target = store.issues
+            .find((i) => i.id === issueId)
+            ?.attachments?.find((a) => a.id === attachmentId);
           const { error } = await supabase
             .from("issue_attachments")
             .delete()
             .eq("id", attachmentId);
           if (error) throw error;
+          if (target?.file_path && !target.file_path.startsWith("demo/")) {
+            await supabase.storage
+              .from("qa-attachments")
+              .remove([target.file_path]);
+          }
           setStore((prev) => ({
             ...prev,
             issues: prev.issues.map((issue) =>
@@ -1316,7 +1986,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [mode, persistDemo]
+    [mode, persistDemo, store.issues]
   );
 
   const saveAutomationRun = useCallback(
@@ -1363,6 +2033,246 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
     [mode, persistDemo, user.full_name]
   );
 
+  const createIncidentPlatform = useCallback(
+    async (input: CreateIncidentPlatformInput): Promise<IncidentPlatform> => {
+      const now = new Date().toISOString();
+      const nextSort = store.incidentPlatforms.length + 1;
+
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { data, error } = await supabase
+            .from("incident_platforms")
+            .insert({
+              name: input.name.trim(),
+              service_url: input.service_url?.trim() ?? "",
+              sort_order: nextSort,
+            })
+            .select("*")
+            .single();
+          if (error) throw error;
+          const saved = data as IncidentPlatform;
+          setStore((prev) => ({
+            ...prev,
+            incidentPlatforms: [...prev.incidentPlatforms, saved],
+          }));
+          return saved;
+        }
+      }
+
+      const created: IncidentPlatform = {
+        id: generateId(),
+        name: input.name.trim(),
+        service_url: input.service_url?.trim() ?? "",
+        sort_order: nextSort,
+        created_at: now,
+      };
+      persistDemo((prev) => ({
+        ...prev,
+        incidentPlatforms: [...prev.incidentPlatforms, created],
+      }));
+      return created;
+    },
+    [mode, persistDemo, store.incidentPlatforms.length]
+  );
+
+  const createIncidentLog = useCallback(
+    async (input: CreateIncidentLogInput): Promise<IncidentLog> => {
+      const now = new Date().toISOString();
+      const payload = {
+        platform_id: input.platform_id,
+        occurred_at: input.occurred_at.trim(),
+        detected_at: input.detected_at?.trim() ?? "",
+        detection_type: input.detection_type,
+        detection_channel: input.detection_channel,
+        detector_name: input.detector_name?.trim() ?? "",
+        target_system: input.target_system?.trim() ?? "",
+        symptom: input.symptom.trim(),
+        root_cause: input.root_cause?.trim() ?? "",
+        resolution_action: input.resolution_action?.trim() ?? "",
+        resolver_name: input.resolver_name?.trim() ?? "",
+        resolved_at: input.resolved_at?.trim() ?? "",
+        status: input.status,
+        prevention_action: input.prevention_action?.trim() ?? "",
+        prevention_owner: input.prevention_owner?.trim() ?? "",
+        prevention_due_date: input.prevention_due_date?.trim() ?? "",
+        prevention_status: input.prevention_status,
+        notes: input.notes?.trim() ?? "",
+        created_by: user.full_name,
+      };
+
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { data, error } = await supabase
+            .from("incident_logs")
+            .insert(payload)
+            .select("*")
+            .single();
+          if (error) throw error;
+          const saved = data as IncidentLog;
+          setStore((prev) => ({
+            ...prev,
+            incidentLogs: [saved, ...prev.incidentLogs],
+          }));
+          const plat = store.incidentPlatforms.find(
+            (p) => p.id === saved.platform_id
+          );
+          recordActivity({
+            target_type: "incident",
+            target_id: saved.id,
+            action: `장애 등록 (${plat?.name ?? "플랫폼"}: ${saved.symptom.slice(0, 36)})`,
+            after_value: INCIDENT_STATUS_META[saved.status].label,
+          });
+          sendWebhookNotification({
+            event: "incident_created",
+            title: `${plat?.name ?? "플랫폼"} · ${saved.target_system || "시스템"}`,
+            summary: saved.symptom,
+            actor: user.full_name,
+            url: plat?.service_url,
+          });
+          return saved;
+        }
+      }
+
+      const created: IncidentLog = {
+        id: generateId(),
+        ...payload,
+        created_at: now,
+        updated_at: now,
+      };
+      persistDemo((prev) => ({
+        ...prev,
+        incidentLogs: [created, ...prev.incidentLogs],
+      }));
+      const plat = store.incidentPlatforms.find(
+        (p) => p.id === created.platform_id
+      );
+      recordActivity({
+        target_type: "incident",
+        target_id: created.id,
+        action: `장애 등록 (${plat?.name ?? "플랫폼"}: ${created.symptom.slice(0, 36)})`,
+        after_value: INCIDENT_STATUS_META[created.status].label,
+      });
+      sendWebhookNotification({
+        event: "incident_created",
+        title: `${plat?.name ?? "플랫폼"} · ${created.target_system || "시스템"}`,
+        summary: created.symptom,
+        actor: user.full_name,
+        url: plat?.service_url,
+      });
+      return created;
+    },
+    [mode, persistDemo, recordActivity, store.incidentPlatforms, user.full_name]
+  );
+
+  const updateIncidentLog = useCallback(
+    async (logId: string, patch: Partial<CreateIncidentLogInput>) => {
+      const now = new Date().toISOString();
+      const existing = store.incidentLogs.find((l) => l.id === logId);
+
+      const logIncidentChange = () => {
+        if (existing && patch.status && patch.status !== existing.status) {
+          const plat = store.incidentPlatforms.find(
+            (p) => p.id === existing.platform_id
+          );
+          recordActivity({
+            target_type: "incident",
+            target_id: logId,
+            action: `장애 상태 변경 (${plat?.name ?? "플랫폼"})`,
+            before_value: INCIDENT_STATUS_META[existing.status].label,
+            after_value: INCIDENT_STATUS_META[patch.status].label,
+          });
+          if (patch.status === "resolved") {
+            sendWebhookNotification({
+              event: "incident_resolved",
+              title: `${plat?.name ?? "플랫폼"} · ${existing.target_system || "시스템"}`,
+              summary: patch.resolution_action || existing.resolution_action || existing.symptom,
+              actor: user.full_name,
+              url: plat?.service_url,
+            });
+          }
+        }
+      };
+
+      if (mode === "supabase") {
+        let prevLog: IncidentLog | undefined;
+        setStore((prev) => {
+          prevLog = prev.incidentLogs.find((l) => l.id === logId);
+          return {
+            ...prev,
+            incidentLogs: prev.incidentLogs.map((l) =>
+              l.id === logId ? { ...l, ...patch, updated_at: now } : l
+            ),
+          };
+        });
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("incident_logs")
+            .update(patch)
+            .eq("id", logId);
+          if (error) {
+            if (prevLog) {
+              const rollback = prevLog;
+              setStore((prev) => ({
+                ...prev,
+                incidentLogs: prev.incidentLogs.map((l) =>
+                  l.id === logId ? rollback : l
+                ),
+              }));
+            }
+            throw error;
+          }
+          logIncidentChange();
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        incidentLogs: prev.incidentLogs.map((l) =>
+          l.id === logId ? { ...l, ...patch, updated_at: now } : l
+        ),
+      }));
+      logIncidentChange();
+    },
+    [
+      mode,
+      persistDemo,
+      recordActivity,
+      store.incidentLogs,
+      store.incidentPlatforms,
+      user.full_name,
+    ]
+  );
+
+  const deleteIncidentLog = useCallback(
+    async (logId: string) => {
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("incident_logs")
+            .delete()
+            .eq("id", logId);
+          if (error) throw error;
+          setStore((prev) => ({
+            ...prev,
+            incidentLogs: prev.incidentLogs.filter((l) => l.id !== logId),
+          }));
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        incidentLogs: prev.incidentLogs.filter((l) => l.id !== logId),
+      }));
+    },
+    [mode, persistDemo]
+  );
+
   const value = useMemo<QaContextValue>(
     () => ({
       mode,
@@ -1371,6 +2281,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       currentTeam,
       isDevAdmin,
       setDemoPersona,
+      updateMyTeam,
       signOut,
       resetDemoData,
       teams: store.teams,
@@ -1380,14 +2291,22 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       checklistItems: store.checklistItems,
       issues: store.issues,
       automationRuns: store.automationRuns,
+      incidentPlatforms: store.incidentPlatforms,
+      incidentLogs: store.incidentLogs,
+      activityLogs: store.activityLogs,
       createTeam,
       createProject,
+      updateProject,
+      deleteProject,
       createCycle,
       updateCycle,
+      deleteCycle,
       createTemplate,
       deleteTemplate,
       addChecklistItems,
       updateChecklistItem,
+      addChecklistEvidenceImage,
+      removeChecklistEvidenceImage,
       deleteChecklistItem,
       applyAutomationFindingsToCycle,
       createIssue,
@@ -1397,6 +2316,10 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       addIssueAttachment,
       removeIssueAttachment,
       saveAutomationRun,
+      createIncidentPlatform,
+      createIncidentLog,
+      updateIncidentLog,
+      deleteIncidentLog,
     }),
     [
       mode,
@@ -1405,17 +2328,23 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       currentTeam,
       isDevAdmin,
       setDemoPersona,
+      updateMyTeam,
       signOut,
       resetDemoData,
       store,
       createTeam,
       createProject,
+      updateProject,
+      deleteProject,
       createCycle,
       updateCycle,
+      deleteCycle,
       createTemplate,
       deleteTemplate,
       addChecklistItems,
       updateChecklistItem,
+      addChecklistEvidenceImage,
+      removeChecklistEvidenceImage,
       deleteChecklistItem,
       applyAutomationFindingsToCycle,
       createIssue,
@@ -1425,6 +2354,10 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       addIssueAttachment,
       removeIssueAttachment,
       saveAutomationRun,
+      createIncidentPlatform,
+      createIncidentLog,
+      updateIncidentLog,
+      deleteIncidentLog,
     ]
   );
 

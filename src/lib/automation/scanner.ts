@@ -267,6 +267,36 @@ export interface LightScanResult {
   findings: AutomationFinding[];
 }
 
+async function fetchWithValidatedRedirects(
+  initialUrl: URL,
+  init: RequestInit,
+  maxRedirects = 5
+): Promise<{ response: Response; finalUrl: string }> {
+  let currentUrl = initialUrl;
+
+  for (let i = 0; i <= maxRedirects; i += 1) {
+    const response = await fetch(currentUrl.toString(), {
+      ...init,
+      redirect: "manual",
+    });
+
+    const isRedirect =
+      response.status >= 300 &&
+      response.status < 400 &&
+      response.headers.get("location");
+
+    if (!isRedirect) {
+      return { response, finalUrl: currentUrl.toString() };
+    }
+
+    const location = response.headers.get("location")!;
+    const resolved = new URL(location, currentUrl).toString();
+    currentUrl = validateScanUrl(resolved);
+  }
+
+  throw new Error("리다이렉트 횟수가 너무 많아 스캔을 중단했습니다.");
+}
+
 export async function runLightWebScan(rawUrl: string): Promise<LightScanResult> {
   const url = validateScanUrl(rawUrl);
   const start = performance.now();
@@ -275,16 +305,18 @@ export async function runLightWebScan(rawUrl: string): Promise<LightScanResult> 
   const timer = setTimeout(() => controller.abort(), 12000);
 
   let response: Response;
+  let finalUrl: string;
   try {
-    response = await fetch(url.toString(), {
+    const fetched = await fetchWithValidatedRedirects(url, {
       method: "GET",
-      redirect: "follow",
       signal: controller.signal,
       headers: {
         "User-Agent": "QA-Hub-Scanner/1.0 (+internal-qa)",
         Accept: "text/html,application/xhtml+xml,*/*",
       },
     });
+    response = fetched.response;
+    finalUrl = fetched.finalUrl;
   } finally {
     clearTimeout(timer);
   }
@@ -318,7 +350,7 @@ export async function runLightWebScan(rawUrl: string): Promise<LightScanResult> 
     response.headers,
     url.protocol === "https:"
   );
-  const htmlAudit = analyzeHtmlDocument(html, response.url || url.toString());
+  const htmlAudit = analyzeHtmlDocument(html, finalUrl || url.toString());
 
   // 링크 샘플링 검사 (최대 6건 병렬)
   const brokenLinks: string[] = [];
@@ -326,14 +358,18 @@ export async function runLightWebScan(rawUrl: string): Promise<LightScanResult> 
   await Promise.all(
     sampleLinks.map(async (linkUrl) => {
       try {
+        const safeLinkUrl = validateScanUrl(linkUrl);
         const linkController = new AbortController();
         const t = setTimeout(() => linkController.abort(), 4500);
         try {
-          const res = await fetch(linkUrl, {
-            method: "HEAD",
-            redirect: "follow",
-            signal: linkController.signal,
-          });
+          const { response: res } = await fetchWithValidatedRedirects(
+            safeLinkUrl,
+            {
+              method: "HEAD",
+              signal: linkController.signal,
+            },
+            3
+          );
           if (res.status >= 400 && res.status !== 405 && res.status !== 403) {
             brokenLinks.push(`${res.status} ${linkUrl}`);
           }
@@ -341,7 +377,7 @@ export async function runLightWebScan(rawUrl: string): Promise<LightScanResult> 
           clearTimeout(t);
         }
       } catch {
-        // 외부 사이트 타임아웃은 오탐 방지를 위해 실패로 단정하지 않음
+        // 외부 사이트 타임아웃이나 차단 호스트는 오탐 방지를 위해 실패로 단정하지 않음
       }
     })
   );

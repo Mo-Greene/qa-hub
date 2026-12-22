@@ -82,8 +82,8 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
       setGeneratedItems(data.items ?? []);
       setListNotice(
         data.source === "gemini"
-          ? `Gemini AI가 5개 직군 관점의 맞춤형 체크리스트 ${data.items.length}건을 생성했습니다.`
-          : `GEMINI_API_KEY가 미설정되어 기본 직군 템플릿 로직으로 ${data.items.length}건을 제안했습니다. (.env.local에 키를 입력하면 AI 정밀 분석이 활성화됩니다)`
+          ? `항목 ${data.items.length}건을 생성했습니다.`
+          : `API 키가 없어 기본 템플릿 기준으로 ${data.items.length}건을 생성했습니다.`
       );
     } catch {
       setListNotice("AI 체크리스트 생성 API 호출 중 오류가 발생했습니다.");
@@ -109,9 +109,7 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
         ai_generated: true,
       }))
     );
-    setListNotice(
-      `${generatedItems.length}개 항목을 현재 QA 사이클 체크리스트에 추가했습니다!`
-    );
+    setListNotice(`${generatedItems.length}건을 체크리스트에 추가했습니다.`);
     setGeneratedItems([]);
   };
 
@@ -179,11 +177,7 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
       }
       setReportText(data.report || "");
       await updateCycle(cycle.id, { ai_summary: data.report || "" });
-      setReportNotice(
-        data.source === "gemini"
-          ? "Gemini AI가 릴리즈 QA 요약 리포트를 생성하고 사이클에 저장했습니다."
-          : "현재 QA 지표를 집계해 배포 Go/No-Go 요약 리포트를 작성 및 저장했습니다."
-      );
+      setReportNotice("결과 요약을 저장했습니다.");
     } catch {
       setReportNotice("리포트 생성 요청 중 오류가 발생했습니다.");
     } finally {
@@ -204,12 +198,10 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <Sparkles className="h-5 w-5 text-indigo-600" />
-          AI 팀별 QA 체크리스트 생성기
+          체크리스트 초안 생성
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          이번 배포의 기획 요약, PR 변경사항, 신규 화면 설명을 붙여넣으면
-          UI/UX · 개발 · 데이터분석 · 데이터엔지니어링 · 사업관리 관점의 맞춤형
-          테스트 케이스를 자동 생성합니다.
+          변경 내용이나 기획 요약을 입력하면 팀별 점검 항목 초안을 만듭니다.
         </p>
 
         <form onSubmit={handleGenerateChecklist} className="mt-4 space-y-3">
@@ -218,7 +210,7 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
             rows={5}
             value={featureSpec}
             onChange={(e) => setFeatureSpec(e.target.value)}
-            placeholder="예: 결제 페이지에 카카오페이/네이버페이 간편결제 옵션을 추가했습니다. 쿠폰 적용 시 최종 금액이 실시간 재계산되며, 결제 시작/완료 시 GA4 begin_checkout 및 purchase 이벤트가 발송되어야 합니다."
+            placeholder="이번 배포의 변경 사항이나 신규 기능 내용을 입력하세요."
             className="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed outline-none focus:border-indigo-500"
           />
           <button
@@ -229,12 +221,12 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
             {generatingList ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                AI가 직군별 체크리스트를 설계 중...
+                생성 중...
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                팀별 맞춤형 QA 체크리스트 생성
+                항목 초안 생성
               </>
             )}
           </button>
@@ -306,11 +298,10 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
               <FileText className="h-5 w-5 text-emerald-600" />
-              릴리즈 QA 결과 리포트 (Go / No-Go)
+              QA 결과 요약
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              현재 사이클의 팀별 통과율, 자동화 점수, 미해결 이슈를 종합해
-              슬랙/노션/경영진 공유용 QA 완료 리포트를 생성합니다.
+              현재 통과율과 미해결 결함을 기준으로 공유용 요약을 작성합니다.
             </p>
           </div>
         </div>
@@ -325,12 +316,12 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
             {generatingReport ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                리포트 집계 및 작성 중...
+                작성 중...
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                AI QA 리포트 생성 및 저장
+                요약 생성
               </>
             )}
           </button>
@@ -373,8 +364,7 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
             />
           ) : (
             <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
-              상단의 <strong>AI QA 리포트 생성 및 저장</strong> 버튼을 누르면
-              현재 QA 진행 현황을 바탕으로 배포 가능 여부 리포트가 작성됩니다.
+              요약 생성 버튼을 눌러 결과 문서를 작성하세요.
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -52,6 +52,7 @@ export function IssueDrawer({
     teams,
     projects,
     issues,
+    activityLogs,
     user,
     createIssue,
     updateIssue,
@@ -86,51 +87,67 @@ export function IssueDrawer({
 
   const [commentText, setCommentText] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [pasteToast, setPasteToast] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [lightboxZoom, setLightboxZoom] = useState(false);
 
+  const liveIssueRef = useRef(liveIssue);
+  liveIssueRef.current = liveIssue;
+  const prefillRef = useRef(prefill);
+  prefillRef.current = prefill;
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+  const teamsRef = useRef(teams);
+  teamsRef.current = teams;
+
+  const issueIdKey = issue?.id ?? null;
+
   useEffect(() => {
     if (!open) return;
     setAiNotice(null);
+    setSaveError(null);
     setRawAiMemo("");
     setPendingImages([]);
     setPasteToast(null);
     setLightboxIndex(null);
     setLightboxZoom(false);
 
-    if (liveIssue) {
-      setProjectId(liveIssue.project_id);
-      setTeamId(liveIssue.team_id);
-      setTitle(liveIssue.title);
-      setDescription(liveIssue.description);
-      setSteps(liveIssue.steps_to_reproduce);
-      setExpected(liveIssue.expected_result);
-      setActual(liveIssue.actual_result);
-      setSeverity(liveIssue.severity);
-      setStatus(liveIssue.status);
-      setAssignee(liveIssue.assignee_name);
-      setEnvUrl(liveIssue.environment?.url || "");
-      setEnvBrowser(liveIssue.environment?.browser || "Chrome");
-      setEnvViewport(liveIssue.environment?.viewport || "1440x900");
+    const target = liveIssueRef.current;
+    const currentPrefill = prefillRef.current;
+
+    if (target) {
+      setProjectId(target.project_id);
+      setTeamId(target.team_id);
+      setTitle(target.title);
+      setDescription(target.description);
+      setSteps(target.steps_to_reproduce);
+      setExpected(target.expected_result);
+      setActual(target.actual_result);
+      setSeverity(target.severity);
+      setStatus(target.status);
+      setAssignee(target.assignee_name);
+      setEnvUrl(target.environment?.url || "");
+      setEnvBrowser(target.environment?.browser || "Chrome");
+      setEnvViewport(target.environment?.viewport || "1440x900");
     } else {
-      setProjectId(prefill?.project_id || projects[0]?.id || "");
-      setTeamId(prefill?.team_id || teams[0]?.id || "");
-      setTitle(prefill?.title || "");
-      setDescription(prefill?.description || "");
+      setProjectId(currentPrefill?.project_id || projectsRef.current[0]?.id || "");
+      setTeamId(currentPrefill?.team_id || teamsRef.current[0]?.id || "");
+      setTitle(currentPrefill?.title || "");
+      setDescription(currentPrefill?.description || "");
       setSteps("1. \n2. \n3. ");
       setExpected("");
-      setActual(prefill?.actual_result || "");
-      setSeverity(prefill?.severity || "major");
+      setActual(currentPrefill?.actual_result || "");
+      setSeverity(currentPrefill?.severity || "major");
       setStatus("open");
       setAssignee("");
-      setEnvUrl(prefill?.url || "");
+      setEnvUrl(currentPrefill?.url || "");
       setEnvBrowser("Chrome");
       setEnvViewport("1440x900");
     }
-  }, [liveIssue, open, prefill, projects, teams]);
+  }, [open, issueIdKey]);
 
   const galleryImages = isNew
     ? pendingImages.map((p) => ({
@@ -207,7 +224,10 @@ export function IssueDrawer({
             },
           ]);
         } else if (liveIssue) {
-          await addIssueAttachment(liveIssue.id, compressed.file);
+          await addIssueAttachment(liveIssue.id, compressed.file, {
+            skipCompress: true,
+            previewUrl: compressed.previewUrl,
+          });
         }
       }
 
@@ -221,9 +241,7 @@ export function IssueDrawer({
         setActual((prev) => (prev ? `${prev}\n${marker}` : marker));
       }
 
-      setPasteToast(
-        `스크린샷 ${imageFiles.length}장 즉시 첨부 완료 (${totalSaved})`
-      );
+      setPasteToast(`이미지 ${imageFiles.length}장 첨부됨 (${totalSaved})`);
       setTimeout(() => setPasteToast(null), 2600);
     },
     [addIssueAttachment, isNew, liveIssue, pendingImages.length]
@@ -268,8 +286,8 @@ export function IssueDrawer({
       }
       setAiNotice(
         data.source === "fallback"
-          ? "GEMINI_API_KEY가 미설정되어 기본 구조화 템플릿으로 정리했습니다."
-          : "AI가 버그 리포트를 Jira 형식으로 자동 정리했습니다."
+          ? "기본 규칙으로 정리했습니다."
+          : "내용을 정리했습니다."
       );
     } catch {
       setAiNotice("AI 분석 요청 중 네트워크 오류가 발생했습니다.");
@@ -282,6 +300,7 @@ export function IssueDrawer({
     e.preventDefault();
     if (!title.trim() || !projectId || !teamId) return;
     setSaving(true);
+    setSaveError(null);
     try {
       if (isNew) {
         const created = await createIssue({
@@ -305,7 +324,10 @@ export function IssueDrawer({
           },
         });
         for (const img of pendingImages) {
-          await addIssueAttachment(created.id, img.file);
+          await addIssueAttachment(created.id, img.file, {
+            skipCompress: true,
+            previewUrl: img.previewUrl,
+          });
         }
         onClose();
       } else {
@@ -327,6 +349,10 @@ export function IssueDrawer({
         });
         onClose();
       }
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "이슈 저장 중 오류가 발생했습니다."
+      );
     } finally {
       setSaving(false);
     }
@@ -415,7 +441,7 @@ export function IssueDrawer({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
                 <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                AI 버그 리포트 자동 정리
+                메모 자동 정리
               </span>
               <button
                 type="button"
@@ -423,14 +449,14 @@ export function IssueDrawer({
                 disabled={aiLoading}
                 className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
-                {aiLoading ? "AI 정리 중..." : "AI로 구조화"}
+                {aiLoading ? "정리 중..." : "자동 정리"}
               </button>
             </div>
             <textarea
               rows={2}
               value={rawAiMemo}
               onChange={(e) => setRawAiMemo(e.target.value)}
-              placeholder="발견한 버그 현상이나 콘솔 에러 로그를 자유롭게 붙여넣고 'AI로 구조화'를 누르면 재현 경로·심각도·담당 팀을 자동 채워줍니다."
+              placeholder="버그 메모나 에러 로그를 붙여넣으면 제목·재현 경로·심각도를 채워줍니다."
               className="mt-2 w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
             />
             {aiNotice && (
@@ -531,7 +557,7 @@ export function IssueDrawer({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="무엇이 어디서 잘못 동작하는지 요약해 주세요."
+              placeholder="이슈 제목을 입력하세요"
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium outline-none focus:border-indigo-500"
             />
           </div>
@@ -539,7 +565,7 @@ export function IssueDrawer({
           <div>
             <div className="flex items-center justify-between">
               <label className="block text-xs font-semibold text-slate-700">
-                상세 설명 (여기서 Win+Shift+S 캡처 후 Ctrl+V 바로 가능)
+                상세 설명
               </label>
             </div>
             <textarea
@@ -547,7 +573,7 @@ export function IssueDrawer({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="문제 내용을 적거나 윈도우 캡처(Win+Shift+S) 후 Ctrl+V를 누르면 스크린샷이 즉시 첨부됩니다."
+              placeholder="문제 내용을 입력하세요. (이미지 Ctrl+V 붙여넣기 가능)"
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
             />
           </div>
@@ -653,9 +679,8 @@ export function IssueDrawer({
                   스크린샷 ({galleryImages.length}장)
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  윈도우 캡처(<strong>Win+Shift+S</strong>) 후 바로{" "}
-                  <strong>Ctrl+V</strong> 하거나 이미지를 여기로 끌어다 놓으세요
-                  (자동 경량화).
+                  이미지 붙여넣기(Ctrl+V) 또는 드래그&드롭으로 첨부할 수
+                  있습니다.
                 </p>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs hover:bg-indigo-50">
@@ -714,6 +739,7 @@ export function IssueDrawer({
                       <button
                         type="button"
                         onClick={() => {
+                          setLightboxIndex(null);
                           if (isNew) {
                             setPendingImages((prev) =>
                               prev.filter((p) => p.id !== img.id)
@@ -733,6 +759,37 @@ export function IssueDrawer({
               </div>
             )}
           </div>
+
+          {/* 상태 변경 이력 (기존 이슈) */}
+          {!isNew && (() => {
+            const issueHistory = activityLogs.filter(
+              (l) => l.target_type === "issue" && l.target_id === liveIssue.id
+            );
+            if (issueHistory.length === 0) return null;
+            return (
+              <div className="space-y-2 border-t border-slate-200 pt-4">
+                <div className="text-xs font-bold text-slate-800">
+                  상태 변경 이력 ({issueHistory.length})
+                </div>
+                <div className="space-y-1.5">
+                  {issueHistory.slice(0, 6).map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px]"
+                    >
+                      <span className="text-slate-700">
+                        {log.before_value ? `${log.before_value} → ` : ""}
+                        <strong>{log.after_value || log.action}</strong>
+                      </span>
+                      <span className="text-slate-400">
+                        {log.actor_name} · {formatDateTime(log.created_at)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* 댓글 영역 (기존 이슈) */}
           {!isNew && (
@@ -765,7 +822,7 @@ export function IssueDrawer({
                 <input
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="수정 내역, 재검증 결과 등 댓글을 남겨주세요..."
+                  placeholder="댓글 입력..."
                   className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
                 />
                 <button
@@ -777,6 +834,12 @@ export function IssueDrawer({
                   등록
                 </button>
               </div>
+            </div>
+          )}
+
+          {saveError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+              {saveError}
             </div>
           )}
 
@@ -794,7 +857,7 @@ export function IssueDrawer({
               disabled={saving}
               className="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
-              {saving ? "저장 중..." : isNew ? "이슈 등록하기" : "변경사항 저장"}
+              {saving ? "저장 중..." : isNew ? "등록" : "저장"}
             </button>
           </div>
         </form>

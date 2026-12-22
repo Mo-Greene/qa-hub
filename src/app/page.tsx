@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  AlertTriangle,
   ArrowRight,
   Bot,
   Bug,
@@ -13,7 +12,7 @@ import {
   FolderKanban,
   Kanban,
   List,
-  ShieldAlert,
+  Siren,
 } from "lucide-react";
 import { useQa } from "@/lib/data/QaContext";
 import { useViewMode } from "@/lib/utils/useViewMode";
@@ -41,13 +40,30 @@ export default function DashboardPage() {
     issues,
     teams,
     automationRuns,
+    incidentLogs,
   } = useQa();
 
-  // 개발팀(DEV)은 모든 팀 전체 조회, 그 외 팀은 내 팀 등록 QA 및 내 팀 체크리스트/결함만 표시
+  const openIncidentsCount = incidentLogs.filter(
+    (l) => l.status === "received" || l.status === "in_progress"
+  ).length;
+
+  // 개발팀(DEV)은 모든 팀 전체 조회, 그 외 팀은 내 팀 등록·참여 QA 및 내 팀 체크리스트/결함 표시
+  const myChecklistCycleIds = new Set(
+    currentTeam
+      ? checklistItems
+          .filter((i) => i.team_id === currentTeam.id)
+          .map((i) => i.cycle_id)
+      : []
+  );
   const teamCycles =
     isDevAdmin || !currentTeam
       ? cycles
-      : cycles.filter((c) => c.owner_team_id === currentTeam.id);
+      : cycles.filter(
+          (c) =>
+            c.owner_team_id === currentTeam.id ||
+            Boolean(c.team_signoffs && currentTeam.id in c.team_signoffs) ||
+            myChecklistCycleIds.has(c.id)
+        );
   const teamCycleIds = new Set(teamCycles.map((c) => c.id));
 
   const teamChecklistItems =
@@ -115,17 +131,15 @@ export default function DashboardPage() {
               />
             )}
             {isDevAdmin
-              ? "전체 통합 QA 대시보드 (개발팀 관리)"
+              ? "QA 대시보드 (전체)"
               : currentTeam
               ? `${currentTeam.name} QA 대시보드`
               : "QA 대시보드"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {isDevAdmin
-              ? "모든 팀이 등록한 QA 이슈, 직군별 체크리스트 진행률, 결함 및 자동화 진단 현황을 통합 관리합니다."
-              : `${currentTeam?.name ?? "우리 팀"}에서 등록한 QA 이슈와 ${
-                  currentTeam?.name ?? "우리 팀"
-                } 체크리스트 진행 현황만 모아봅니다.`}
+              ? "전체 팀의 진행 중인 QA와 결함 현황입니다."
+              : `${currentTeam?.name ?? "소속 팀"}의 QA 진행 현황입니다.`}
           </p>
         </div>
 
@@ -145,6 +159,23 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* 전사이트 미처리 장애 발생 시에만 1줄 알림 표시 */}
+      {openIncidentsCount > 0 && (
+        <Link
+          href="/incidents"
+          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100/70"
+        >
+          <span className="flex items-center gap-2">
+            <Siren className="h-4 w-4 text-rose-600" />
+            현재 전사이트 미처리 장애 {openIncidentsCount}건이 진행 중입니다.
+          </span>
+          <span className="inline-flex items-center gap-1 text-rose-700">
+            장애일지 확인
+            <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      )}
 
       {/* 클릭 가능한 KPI 탭 카드 4종 */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -286,7 +317,7 @@ export default function DashboardPage() {
             )}
           </div>
           <p className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span>보안·SEO·트래커 자동 점검</span>
+            <span>URL 자동 점검</span>
             <span className="font-semibold text-violet-600">
               {activeTab === "automation" ? "선택됨" : "이력 →"}
             </span>
@@ -294,10 +325,8 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      {/* 메인 2단 그리드 */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* 좌측 2/3: 선택한 KPI 카드에 따른 상세 뷰 */}
-        <div className="space-y-6 lg:col-span-2">
+      {/* 선택한 KPI 카드에 따른 상세 뷰 */}
+      <div className="space-y-6">
           {activeTab === "cycles" && (
           <>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -317,16 +346,13 @@ export default function DashboardPage() {
             {activeCycles.length === 0 ? (
               <div className="mt-4 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
                 <p className="text-sm font-semibold text-slate-700">
-                  현재 진행 중인 QA 이슈가 없습니다
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  웹서비스를 등록하고 첫 QA 이슈를 시작해 보세요.
+                  진행 중인 QA가 없습니다.
                 </p>
                 <Link
                   href="/projects"
                   className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
                 >
-                  QA 이슈 등록하러 가기
+                  새 QA 등록
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -421,7 +447,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <Clock className="h-4 w-4 text-emerald-600" />
-                완료된 릴리즈 QA 히스토리
+                완료된 QA
               </h2>
               <span className="text-xs text-slate-400">
                 최근 {completedCycles.length}건
@@ -430,14 +456,14 @@ export default function DashboardPage() {
 
             {completedCycles.length === 0 ? (
               <p className="mt-3 text-xs text-slate-500">
-                아직 완료 처리된 QA 사이클이 없습니다.
+                완료된 QA가 없습니다.
               </p>
             ) : (
               <div className="mt-3 divide-y divide-slate-100">
                 {completedCycles.map((cycle) => {
                   const project = projectMap.get(cycle.project_id);
                   const stats = calculateChecklistStats(
-                    checklistItems.filter((i) => i.cycle_id === cycle.id)
+                    teamChecklistItems.filter((i) => i.cycle_id === cycle.id)
                   );
                   return (
                     <Link
@@ -605,7 +631,7 @@ export default function DashboardPage() {
 
               {openIssues.length === 0 ? (
                 <div className="mt-4 rounded-xl bg-emerald-50 p-8 text-center text-xs font-semibold text-emerald-700">
-                  미해결 결함이 없습니다!
+                  미해결 결함이 없습니다.
                 </div>
               ) : issueViewMode === "kanban" ? (
                 <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -741,17 +767,16 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                   <Bot className="h-4 w-4 text-violet-600" />
-                  자동화 QA 진단 실행 이력 ({teamAutomationRuns.length}회)
+                  자동 점검 이력 ({teamAutomationRuns.length}회)
                 </h2>
                 <span className="text-xs text-slate-400">
-                  클릭 시 자동화 진단 상세 모달 열기
+                  항목 클릭 시 상세 보기
                 </span>
               </div>
 
               {teamAutomationRuns.length === 0 ? (
                 <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
-                  아직 실행된 자동화 QA 진단 기록이 없습니다. QA 이슈 상세 화면의{" "}
-                  <strong>자동화 점검</strong> 버튼으로 실행해 보세요.
+                  실행된 자동 점검 이력이 없습니다.
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
@@ -809,146 +834,6 @@ export default function DashboardPage() {
               )}
             </section>
           )}
-        </div>
-
-        {/* 우측 1/3: 우선 조치 이슈 & 직군별 참여 현황 */}
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <ShieldAlert className="h-4 w-4 text-rose-600" />
-                우선 조치 필요 이슈
-              </h2>
-            </div>
-
-            {openIssues.length === 0 ? (
-              <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-center text-xs font-medium text-emerald-700">
-                미해결 이슈가 없습니다! 배포 준비 완료 상태입니다.
-              </div>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {openIssues.slice(0, 5).map((issue) => {
-                  const team = teamMap.get(issue.team_id);
-                  return (
-                    <Link
-                      key={issue.id}
-                      href={
-                        issue.cycle_id
-                          ? `/projects/${issue.project_id}/cycles/${issue.cycle_id}?tab=issues&issue=${issue.id}`
-                          : "/projects"
-                      }
-                      className="block rounded-xl border border-slate-200 p-3 transition hover:border-rose-300 hover:bg-rose-50/20"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-slate-500">
-                          {issue.issue_key}
-                        </span>
-                        <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                            ISSUE_SEVERITY_META[issue.severity].badgeClass
-                          }`}
-                        >
-                          {ISSUE_SEVERITY_META[issue.severity].label}
-                        </span>
-                      </div>
-                      <p className="mt-1 line-clamp-2 text-xs font-semibold text-slate-800">
-                        {issue.title}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="flex items-center gap-1">
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: team?.color ?? "#64748b" }}
-                          />
-                          {team?.name ?? "기타"}
-                        </span>
-                        <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] ${
-                            ISSUE_STATUS_META[issue.status].badgeClass
-                          }`}
-                        >
-                          {ISSUE_STATUS_META[issue.status].label.split(" ")[0]}
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
-              {isDevAdmin
-                ? "전체 팀별 체크리스트 현황"
-                : `${currentTeam?.name ?? "내 팀"} 체크리스트 상태 요약`}
-            </h2>
-            {isDevAdmin ? (
-              <div className="mt-4 space-y-3">
-                {teams.map((team) => {
-                  const items = checklistItems.filter(
-                    (i) => i.team_id === team.id
-                  );
-                  const stats = calculateChecklistStats(items);
-                  return (
-                    <div key={team.id}>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="flex items-center gap-2 font-semibold text-slate-700">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: team.color }}
-                          />
-                          {team.name}
-                        </span>
-                        <span className="text-slate-500">
-                          통과 {stats.pass} · 실패 {stats.fail} / 총{" "}
-                          {stats.total}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${stats.passRate}%`,
-                            backgroundColor: team.color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-xl bg-emerald-50 p-3">
-                  <div className="text-emerald-700">통과 (PASS)</div>
-                  <div className="mt-1 text-lg font-bold text-emerald-800">
-                    {overallStats.pass}건
-                  </div>
-                </div>
-                <div className="rounded-xl bg-rose-50 p-3">
-                  <div className="text-rose-700">실패 (FAIL)</div>
-                  <div className="mt-1 text-lg font-bold text-rose-800">
-                    {overallStats.fail}건
-                  </div>
-                </div>
-                <div className="rounded-xl bg-blue-50 p-3">
-                  <div className="text-blue-700">진행중</div>
-                  <div className="mt-1 text-lg font-bold text-blue-800">
-                    {overallStats.inProgress}건
-                  </div>
-                </div>
-                <div className="rounded-xl bg-slate-100 p-3">
-                  <div className="text-slate-600">대기</div>
-                  <div className="mt-1 text-lg font-bold text-slate-800">
-                    {overallStats.todo}건
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
       </div>
     </div>
   );

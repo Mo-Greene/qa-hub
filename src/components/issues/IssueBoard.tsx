@@ -47,6 +47,8 @@ export function IssueBoard({
   const [onlyMine, setOnlyMine] = useState(false);
   const [search, setSearch] = useState("");
   const [quickPreviewUrl, setQuickPreviewUrl] = useState<string | null>(null);
+  const [draggingIssueId, setDraggingIssueId] = useState<string | null>(null);
+  const [dragOverStatus, setDragOverStatus] = useState<IssueStatus | null>(null);
 
   const teamMap = useMemo(
     () => new Map(teams.map((t) => [t.id, t])),
@@ -183,7 +185,30 @@ export function IssueBoard({
             return (
               <div
                 key={colStatus}
-                className={`flex min-h-[340px] flex-col rounded-2xl border border-slate-200 border-t-4 bg-slate-50/70 p-3 ${meta.columnClass}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverStatus !== colStatus) setDragOverStatus(colStatus);
+                }}
+                onDragLeave={() => {
+                  if (dragOverStatus === colStatus) setDragOverStatus(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const droppedId =
+                    e.dataTransfer.getData("text/plain") || draggingIssueId;
+                  setDragOverStatus(null);
+                  setDraggingIssueId(null);
+                  if (!droppedId) return;
+                  const target = issues.find((i) => i.id === droppedId);
+                  if (target && target.status !== colStatus) {
+                    updateIssue(droppedId, { status: colStatus });
+                  }
+                }}
+                className={`flex min-h-[340px] flex-col rounded-2xl border border-t-4 p-3 transition ${meta.columnClass} ${
+                  dragOverStatus === colStatus
+                    ? "border-indigo-400 bg-indigo-50/50"
+                    : "border-slate-200 bg-slate-50/70"
+                }`}
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-800">
@@ -200,8 +225,20 @@ export function IssueBoard({
                     return (
                       <div
                         key={issue.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggingIssueId(issue.id);
+                          e.dataTransfer.setData("text/plain", issue.id);
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        onDragEnd={() => {
+                          setDraggingIssueId(null);
+                          setDragOverStatus(null);
+                        }}
                         onClick={() => onSelectIssue(issue)}
-                        className="cursor-pointer rounded-xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-indigo-300 hover:shadow-sm"
+                        className={`cursor-pointer rounded-xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-indigo-300 hover:shadow-sm ${
+                          draggingIssueId === issue.id ? "opacity-50" : ""
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold text-slate-500">

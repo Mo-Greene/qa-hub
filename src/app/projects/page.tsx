@@ -10,8 +10,10 @@ import {
   Globe,
   Kanban,
   List,
+  Pencil,
   PlayCircle,
   Plus,
+  Trash2,
   X,
 } from "lucide-react";
 import { useQa } from "@/lib/data/QaContext";
@@ -22,6 +24,7 @@ import {
   TEAM_SIGNOFF_META,
   calculateChecklistStats,
   formatShortDate,
+  toSafeHttpUrl,
 } from "@/lib/utils/format";
 import type { CycleStatus, QaIssueScope } from "@/types/qa";
 
@@ -43,14 +46,18 @@ export default function ProjectsPage() {
     checklistItems,
     issues,
     createProject,
+    updateProject,
+    deleteProject,
     createCycle,
     updateCycle,
+    deleteCycle,
   } = useQa();
 
   const [viewMode, setViewMode] = useViewMode("qa_hub_view_pref_qa_cycles", "list");
   const teamMap = new Map(teams.map((t) => [t.id, t]));
 
   const [showProjectModal, setShowProjectModal] = useState(false);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [projKey, setProjKey] = useState("");
   const [projName, setProjName] = useState("");
   const [projUrl, setProjUrl] = useState("https://");
@@ -67,9 +74,19 @@ export default function ProjectsPage() {
     teams.map((t) => t.id)
   );
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const myChecklistCycleIds = new Set(
+    currentTeam
+      ? checklistItems
+          .filter((i) => i.team_id === currentTeam.id)
+          .map((i) => i.cycle_id)
+      : []
+  );
 
   const openCycleModal = (projectId: string) => {
     const project = projects.find((p) => p.id === projectId);
+    setFormError(null);
     setCycleTargetProjectId(projectId);
     setCycleScope("release");
     setCycleTitle("");
@@ -82,20 +99,36 @@ export default function ProjectsPage() {
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!projName.trim() || !projKey.trim()) return;
+    if (!projName.trim() || (!editingProjectId && !projKey.trim())) return;
     setSubmitting(true);
+    setFormError(null);
     try {
-      await createProject({
-        key: projKey,
-        name: projName,
-        target_url: projUrl,
-        description: projDesc,
-      });
+      if (editingProjectId) {
+        await updateProject(editingProjectId, {
+          name: projName,
+          target_url: projUrl,
+          description: projDesc,
+        });
+      } else {
+        await createProject({
+          key: projKey,
+          name: projName,
+          target_url: projUrl,
+          description: projDesc,
+        });
+      }
       setShowProjectModal(false);
+      setEditingProjectId(null);
       setProjKey("");
       setProjName("");
       setProjUrl("https://");
       setProjDesc("");
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "웹서비스 저장 중 오류가 발생했습니다. 프로젝트 키 중복 여부를 확인해 주세요."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -105,6 +138,7 @@ export default function ProjectsPage() {
     e.preventDefault();
     if (!cycleTargetProjectId || !cycleTitle.trim()) return;
     setSubmitting(true);
+    setFormError(null);
     try {
       const created = await createCycle({
         project_id: cycleTargetProjectId,
@@ -120,6 +154,10 @@ export default function ProjectsPage() {
       });
       setCycleTargetProjectId(null);
       router.push(`/projects/${created.project_id}/cycles/${created.id}`);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "QA 이슈 생성 중 오류가 발생했습니다."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -145,17 +183,15 @@ export default function ProjectsPage() {
               />
             )}
             {isDevAdmin
-              ? "전체 QA 이슈 보드 (개발팀 통합 관리)"
+              ? "QA 이슈 (전체)"
               : currentTeam
-              ? `${currentTeam.name} QA 이슈 보드`
-              : "QA 이슈 보드"}
+              ? `${currentTeam.name} QA 이슈`
+              : "QA 이슈"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {isDevAdmin
-              ? "모든 팀에서 등록한 프로젝트·배포 단위 QA 이슈와 진행 현황을 통합 조회·관리합니다."
-              : `${currentTeam?.name ?? "우리 팀"}에서 등록한 프로젝트·배포 단위 QA 이슈와 ${
-                  currentTeam?.name ?? "우리 팀"
-                } 전용 체크리스트만 표시됩니다.`}
+              ? "웹서비스별 QA 목록입니다."
+              : `${currentTeam?.name ?? "소속 팀"}이 참여 중인 QA 목록입니다.`}
           </p>
         </div>
 
@@ -192,7 +228,15 @@ export default function ProjectsPage() {
 
           <button
             type="button"
-            onClick={() => setShowProjectModal(true)}
+            onClick={() => {
+              setFormError(null);
+              setEditingProjectId(null);
+              setProjKey("");
+              setProjName("");
+              setProjUrl("https://");
+              setProjDesc("");
+              setShowProjectModal(true);
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
           >
             <FolderPlus className="h-4 w-4" />
@@ -208,19 +252,21 @@ export default function ProjectsPage() {
               <FolderPlus className="h-6 w-6" />
             </div>
             <h2 className="mt-4 text-base font-bold text-slate-900">
-              등록된 웹서비스가 아직 없습니다
+              등록된 웹서비스가 없습니다.
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              실제 QA를 진행할 웹서비스를 먼저 등록한 뒤, 프로젝트·배포 단위 QA
-              이슈를 생성해 보세요.
+              웹서비스를 먼저 등록해 주세요.
             </p>
             <button
               type="button"
-              onClick={() => setShowProjectModal(true)}
+              onClick={() => {
+                setFormError(null);
+                setShowProjectModal(true);
+              }}
               className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700"
             >
               <FolderPlus className="h-4 w-4" />
-              첫 웹서비스 등록하기
+              웹서비스 등록
             </button>
           </div>
         )}
@@ -229,7 +275,11 @@ export default function ProjectsPage() {
           const projectCycles = cycles.filter(
             (c) =>
               c.project_id === project.id &&
-              (isDevAdmin || !currentTeam || c.owner_team_id === currentTeam.id)
+              (isDevAdmin ||
+                !currentTeam ||
+                c.owner_team_id === currentTeam.id ||
+                Boolean(c.team_signoffs && currentTeam.id in c.team_signoffs) ||
+                myChecklistCycleIds.has(c.id))
           );
           const projectCycleIds = new Set(projectCycles.map((c) => c.id));
           const projectOpenIssues = issues.filter(
@@ -267,7 +317,7 @@ export default function ProjectsPage() {
                     {project.description || "설명이 없습니다."}
                   </p>
                   <a
-                    href={project.target_url}
+                    href={toSafeHttpUrl(project.target_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
@@ -278,21 +328,55 @@ export default function ProjectsPage() {
                   </a>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => openCycleModal(project.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  새 QA 이슈 생성
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setEditingProjectId(project.id);
+                      setProjKey(project.key);
+                      setProjName(project.name);
+                      setProjUrl(project.target_url);
+                      setProjDesc(project.description);
+                      setShowProjectModal(true);
+                    }}
+                    className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                    title="웹서비스 수정"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  {isDevAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `'${project.name}' 웹서비스와 하위 QA를 모두 삭제할까요?`
+                          )
+                        ) {
+                          deleteProject(project.id);
+                        }
+                      }}
+                      className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                      title="웹서비스 삭제"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openCycleModal(project.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    새 QA 이슈 생성
+                  </button>
+                </div>
               </div>
 
               {projectCycles.length === 0 ? (
                 <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-                  {currentTeam?.name ?? "우리 팀"}에서 이 웹서비스에 등록한 QA
-                  이슈가 아직 없습니다. 우측 상단의{" "}
-                  <strong>새 QA 이슈 생성</strong> 버튼을 눌러 등록해 보세요.
+                  등록된 QA가 없습니다.
                 </div>
               ) : viewMode === "kanban" ? (
                 <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -523,13 +607,31 @@ export default function ProjectsPage() {
                               </select>
                             </td>
                             <td className="px-3 py-3 text-right">
-                              <Link
-                                href={`/projects/${project.id}/cycles/${cycle.id}`}
-                                className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
-                              >
-                                열기
-                                <ArrowRight className="h-3 w-3" />
-                              </Link>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <Link
+                                  href={`/projects/${project.id}/cycles/${cycle.id}`}
+                                  className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                                >
+                                  열기
+                                  <ArrowRight className="h-3 w-3" />
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `'${cycle.title}' QA를 삭제할까요?`
+                                      )
+                                    ) {
+                                      deleteCycle(cycle.id);
+                                    }
+                                  }}
+                                  className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  title="QA 삭제"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -549,7 +651,7 @@ export default function ProjectsPage() {
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">
-                새 웹서비스 프로젝트 등록
+                {editingProjectId ? "웹서비스 정보 수정" : "새 웹서비스 프로젝트 등록"}
               </h3>
               <button
                 type="button"
@@ -568,11 +670,12 @@ export default function ProjectsPage() {
                   </label>
                   <input
                     required
+                    disabled={Boolean(editingProjectId)}
                     value={projKey}
                     onChange={(e) => setProjKey(e.target.value.toUpperCase())}
                     placeholder="예: PAY"
                     maxLength={10}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                   <p className="mt-1 text-[11px] text-slate-400">
                     이슈 번호 접두사 (PAY-1)
@@ -614,10 +717,16 @@ export default function ProjectsPage() {
                   rows={2}
                   value={projDesc}
                   onChange={(e) => setProjDesc(e.target.value)}
-                  placeholder="서비스의 핵심 기능 및 QA 목적을 간단히 적어주세요."
+                  placeholder="간단한 서비스 설명"
                   className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
                 />
               </div>
+
+              {formError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {formError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -632,7 +741,7 @@ export default function ProjectsPage() {
                   disabled={submitting}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                 >
-                  등록하기
+                  {editingProjectId ? "저장" : "등록하기"}
                 </button>
               </div>
             </form>
@@ -760,9 +869,14 @@ export default function ProjectsPage() {
                 </div>
               ) : (
                 <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 text-xs text-indigo-800">
-                  생성 시 <strong>{currentTeam?.name ?? "내 팀"}</strong> 명의로
-                  등록되며, <strong>{currentTeam?.name ?? "내 팀"}</strong>의
-                  표준 체크리스트가 자동으로 세팅됩니다.
+                  <strong>{currentTeam?.name ?? "소속 팀"}</strong>의 표준
+                  체크리스트가 함께 생성됩니다.
+                </div>
+              )}
+
+              {formError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {formError}
                 </div>
               )}
 
@@ -779,7 +893,7 @@ export default function ProjectsPage() {
                   disabled={submitting}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                 >
-                  QA 이슈 생성 및 시작
+                  생성
                 </button>
               </div>
             </form>

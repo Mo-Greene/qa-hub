@@ -106,15 +106,15 @@ export default function TemplatesPage() {
               />
             )}
             {isDevAdmin
-              ? "전체 팀 표준 QA 체크리스트 템플릿 관리"
+              ? "팀별 표준 템플릿"
               : activeTeam
-              ? `${activeTeam.name} 표준 QA 체크리스트 템플릿`
-              : "표준 QA 체크리스트 템플릿"}
+              ? `${activeTeam.name} 표준 템플릿`
+              : "표준 템플릿"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {isDevAdmin
-              ? "개발팀 관리 권한으로 모든 직군의 표준 QA 체크리스트 템플릿과 팀 구성을 통합 관리합니다."
-              : `${activeTeam?.name ?? "우리 팀"}에서 새 QA 이슈를 등록할 때 자동으로 적용되는 표준 점검 항목을 관리합니다.`}
+              ? "팀별 기본 체크리스트 항목을 관리합니다."
+              : "새 QA 생성 시 자동으로 추가되는 기본 점검 항목입니다."}
           </p>
         </div>
 
@@ -218,8 +218,7 @@ export default function TemplatesPage() {
 
             {filteredTemplates.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-                이 팀에 등록된 표준 템플릿이 없습니다. 우측 폼에서 첫 표준 점검
-                항목을 추가하세요.
+                등록된 항목이 없습니다.
               </div>
             ) : (
               filteredTemplates.map((tpl) => (
@@ -264,7 +263,11 @@ export default function TemplatesPage() {
 
                     <button
                       type="button"
-                      onClick={() => deleteTemplate(tpl.id)}
+                      onClick={() => {
+                        if (window.confirm("이 표준 템플릿 항목을 삭제할까요?")) {
+                          deleteTemplate(tpl.id);
+                        }
+                      }}
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                       title="템플릿 삭제"
                     >
@@ -307,7 +310,7 @@ export default function TemplatesPage() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="예: 결제 완료 페이지에서 GA4 purchase 이벤트 전송 확인"
+                  placeholder="점검 항목 제목"
                   className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
                 />
               </div>
@@ -320,7 +323,7 @@ export default function TemplatesPage() {
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="통과/실패 판단 기준을 구체적으로 작성하세요."
+                  placeholder="통과/실패 기준"
                   className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
                 />
               </div>

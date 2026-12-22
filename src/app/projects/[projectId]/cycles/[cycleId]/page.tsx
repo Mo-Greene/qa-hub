@@ -9,6 +9,7 @@ import {
   Bug,
   CheckSquare,
   ExternalLink,
+  History,
   Sparkles,
   X,
 } from "lucide-react";
@@ -23,7 +24,9 @@ import {
   QA_SCOPE_META,
   TEAM_SIGNOFF_META,
   calculateChecklistStats,
+  formatDateTime,
   formatShortDate,
+  toSafeHttpUrl,
 } from "@/lib/utils/format";
 import type {
   AutomationFinding,
@@ -34,7 +37,7 @@ import type {
 } from "@/types/qa";
 
 type WorkspaceTab = "checklist" | "issues";
-type ToolModal = "automation" | "ai" | null;
+type ToolModal = "automation" | "ai" | "history" | null;
 
 function CycleWorkspaceContent() {
   const params = useParams<{ projectId: string; cycleId: string }>();
@@ -49,6 +52,7 @@ function CycleWorkspaceContent() {
     checklistItems,
     issues,
     automationRuns,
+    activityLogs,
     updateCycle,
   } = useQa();
 
@@ -83,6 +87,11 @@ function CycleWorkspaceContent() {
     [automationRuns, params.cycleId]
   );
 
+  const cycleLogs = useMemo(
+    () => activityLogs.filter((l) => l.cycle_id === params.cycleId),
+    [activityLogs, params.cycleId]
+  );
+
   useEffect(() => {
     const issueId = searchParams.get("issue");
     if (issueId) {
@@ -98,7 +107,7 @@ function CycleWorkspaceContent() {
     return (
       <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-10 text-center">
         <p className="text-sm font-semibold text-slate-700">
-          요청하신 QA 사이클을 찾을 수 없습니다.
+          QA를 찾을 수 없습니다.
         </p>
         <Link
           href="/projects"
@@ -218,7 +227,7 @@ function CycleWorkspaceContent() {
 
             <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
               <a
-                href={cycle.target_url}
+                href={toSafeHttpUrl(cycle.target_url)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline"
@@ -255,6 +264,20 @@ function CycleWorkspaceContent() {
             >
               <Sparkles className="h-3.5 w-3.5" />
               AI 도우미
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal("history")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              <History className="h-3.5 w-3.5" />
+              변경 이력
+              {cycleLogs.length > 0 && (
+                <span className="rounded bg-slate-100 px-1 text-[10px] font-bold text-slate-600">
+                  {cycleLogs.length}
+                </span>
+              )}
             </button>
 
             {myTeam && (
@@ -394,6 +417,11 @@ function CycleWorkspaceContent() {
           teamSignoffs={cycle.team_signoffs}
           onUpdateTeamSignoff={handleUpdateTeamSignoff}
           onCreateIssueFromItem={handleCreateIssueFromChecklist}
+          onSelectIssue={(issue) => {
+            setSelectedIssue(issue);
+            setIssuePrefill(null);
+            setDrawerOpen(true);
+          }}
         />
       )}
 
@@ -427,12 +455,17 @@ function CycleWorkspaceContent() {
                 {activeModal === "automation" ? (
                   <>
                     <Bot className="h-4 w-4 text-violet-600" />
-                    URL 자동화 QA 진단
+                    자동화 점검
+                  </>
+                ) : activeModal === "ai" ? (
+                  <>
+                    <Sparkles className="h-4 w-4 text-indigo-600" />
+                    AI 도우미
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4 text-indigo-600" />
-                    AI QA 도우미 & 릴리즈 리포트
+                    <History className="h-4 w-4 text-slate-600" />
+                    변경 이력 ({cycleLogs.length})
                   </>
                 )}
               </div>
@@ -452,8 +485,47 @@ function CycleWorkspaceContent() {
                   defaultUrl={cycle.target_url}
                   onCreateIssueFromFinding={handleCreateIssueFromFinding}
                 />
-              ) : (
+              ) : activeModal === "ai" ? (
                 <AiAssistantPanel project={project} cycle={cycle} />
+              ) : cycleLogs.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-white p-10 text-center text-xs text-slate-400">
+                  기록된 변경 이력이 없습니다.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+                  {cycleLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold text-slate-800">
+                          {log.action}
+                        </span>
+                        {(log.before_value || log.after_value) && (
+                          <span className="ml-2 inline-flex items-center gap-1 text-[11px] text-slate-500">
+                            {log.before_value && (
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
+                                {log.before_value}
+                              </span>
+                            )}
+                            {log.before_value && log.after_value && (
+                              <span>→</span>
+                            )}
+                            {log.after_value && (
+                              <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-semibold text-indigo-700">
+                                {log.after_value}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <span className="shrink-0 text-[11px] text-slate-400">
+                        {log.actor_name} · {formatDateTime(log.created_at)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -476,7 +548,7 @@ export default function CycleWorkspacePage() {
     <Suspense
       fallback={
         <div className="p-10 text-center text-xs text-slate-500">
-          QA 사이클 워크스페이스를 여는 중입니다...
+          불러오는 중...
         </div>
       }
     >

@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   getAllowedEmailDomain,
+  isDemoModeEnabled,
   isEmailDomainAllowed,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
@@ -26,7 +27,7 @@ export async function middleware(request: NextRequest) {
 
   // 데모 쿠키가 켜져 있고 데모 모드가 허용된 경우 통과
   const demoCookie = request.cookies.get("qa_hub_demo")?.value === "1";
-  if (demoCookie && process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE !== "false") {
+  if (demoCookie && isDemoModeEnabled()) {
     return NextResponse.next();
   }
 

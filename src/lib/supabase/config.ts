@@ -13,7 +13,7 @@ export function isDemoModeEnabled(): boolean {
   if (!isSupabaseConfigured()) {
     return true;
   }
-  return process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE !== "false";
+  return process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE === "true";
 }
 
 export function getAllowedEmailDomain(): string | null {

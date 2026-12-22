@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { isSupabaseConfigured } from "./config";
+import { isDemoModeEnabled, isSupabaseConfigured } from "./config";
 
 export async function createServerSupabaseClient() {
   if (!isSupabaseConfigured()) {
@@ -47,10 +47,7 @@ export async function isApiRequestAuthorized(): Promise<boolean> {
   }
 
   const cookieStore = await cookies();
-  if (
-    process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE !== "false" &&
-    cookieStore.get("qa_hub_demo")?.value === "1"
-  ) {
+  if (isDemoModeEnabled() && cookieStore.get("qa_hub_demo")?.value === "1") {
     return true;
   }
 

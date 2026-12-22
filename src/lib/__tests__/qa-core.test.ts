@@ -5,7 +5,12 @@ import {
   validateScanUrl,
 } from "@/lib/automation/scanner";
 import { isEmailDomainAllowed } from "@/lib/supabase/config";
-import { calculateChecklistStats } from "@/lib/utils/format";
+import {
+  calculateChecklistStats,
+  calculateDowntimeMinutes,
+  toSafeHttpUrl,
+} from "@/lib/utils/format";
+import { formatWebhookMessage } from "@/lib/notifications/webhook";
 import type { QaChecklistItem } from "@/types/qa";
 
 describe("자동화 QA 스캐너 분석 로직", () => {
@@ -84,5 +89,31 @@ describe("사내 Google 로그인 도메인 검증 및 통계 계산", () => {
     const stats = calculateChecklistStats(items);
     expect(stats.effectiveTotal).toBe(3);
     expect(stats.passRate).toBe(67);
+  });
+
+  it("안전한 http/https URL만 외부 링크로 허용한다", () => {
+    expect(toSafeHttpUrl("https://example.com/qa")).toBe("https://example.com/qa");
+    expect(toSafeHttpUrl("javascript:alert(1)")).toBe("#");
+    expect(toSafeHttpUrl("data:text/html,test")).toBe("#");
+    expect(toSafeHttpUrl("")).toBe("#");
+  });
+
+  it("장애 발생일시와 조치완료일시로 장애시간(분)을 자동 계산한다", () => {
+    expect(calculateDowntimeMinutes("2026-12-09 09:10", "2026-12-09 09:50")).toBe(40);
+    expect(calculateDowntimeMinutes("2026-12-09T09:10", "2026-12-09T09:00")).toBeNull();
+    expect(calculateDowntimeMinutes("2026-12-09 09:10", "")).toBeNull();
+  });
+
+  it("웹훅 알림 메시지를 이벤트 유형에 맞게 포맷한다", () => {
+    const msg = formatWebhookMessage({
+      event: "incident_created",
+      title: "서울시 LLM · 로그인",
+      summary: "504 Gateway Timeout 발생",
+      actor: "박서준",
+      url: "https://seoul.whitellm.ai/",
+    });
+    expect(msg.title).toBe("[장애 접수] 서울시 LLM · 로그인");
+    expect(msg.text).toContain("504 Gateway Timeout 발생");
+    expect(msg.text).toContain("작성자: 박서준");
   });
 });
