@@ -123,38 +123,38 @@ export default function DashboardPage() {
       {/* 상단 헤더 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-950">
             {currentTeam && (
               <span
-                className="h-3.5 w-3.5 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: currentTeam.color }}
               />
             )}
             {isDevAdmin
-              ? "QA 대시보드 (전체)"
+              ? "QA 현황"
               : currentTeam
-              ? `${currentTeam.name} QA 대시보드`
-              : "QA 대시보드"}
+              ? `${currentTeam.name} QA`
+              : "QA 현황"}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-0.5 text-xs text-zinc-500">
             {isDevAdmin
-              ? "전체 팀의 진행 중인 QA와 결함 현황입니다."
-              : `${currentTeam?.name ?? "소속 팀"}의 QA 진행 현황입니다.`}
+              ? "전체 팀의 진행 중인 QA와 결함 현황"
+              : `${currentTeam?.name ?? "소속 팀"}의 QA 진행 현황`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Link
             href="/templates"
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-950"
           >
-            {currentTeam?.name ?? "팀"} 표준 템플릿
+            {currentTeam?.name ?? "팀"} 템플릿
           </Link>
           <Link
             href="/projects"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800"
           >
-            새 QA 이슈 등록
+            새 QA 등록
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -164,51 +164,58 @@ export default function DashboardPage() {
       {openIncidentsCount > 0 && (
         <Link
           href="/incidents"
-          className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-100/70"
+          className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs font-medium text-red-900 transition hover:bg-red-50"
         >
           <span className="flex items-center gap-2">
-            <Siren className="h-4 w-4 text-rose-600" />
-            현재 전사이트 미처리 장애 {openIncidentsCount}건이 진행 중입니다.
+            <Siren className="h-4 w-4 text-red-600" />
+            현재 전사이트 미처리 장애{" "}
+            <strong className="font-bold">{openIncidentsCount}건</strong>이 진행
+            중입니다.
           </span>
-          <span className="inline-flex items-center gap-1 text-rose-700">
+          <span className="inline-flex items-center gap-1 font-semibold text-red-700">
             장애일지 확인
             <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>
       )}
 
-      {/* 클릭 가능한 KPI 탭 카드 4종 */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Vercel / Linear 스타일 일체형 4분할 KPI 스트립 */}
+      <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-zinc-200 bg-white sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-zinc-200">
         <button
           type="button"
           onClick={() => setActiveTab("cycles")}
-          className={`group cursor-pointer rounded-2xl border p-5 text-left transition-all duration-150 ${
+          className={`relative cursor-pointer border-b border-zinc-200 p-4 text-left transition-colors sm:border-r lg:border-r-0 lg:border-b-0 ${
             activeTab === "cycles"
-              ? "border-indigo-500 bg-white ring-2 ring-indigo-500/20 shadow-md shadow-indigo-500/10"
-              : "border-slate-200/90 bg-white hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-sm"
+              ? "bg-zinc-50/80"
+              : "bg-white hover:bg-zinc-50/50"
           }`}
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          {activeTab === "cycles" && (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+          )}
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
               {isDevAdmin
-                ? "전체 진행 중인 QA"
-                : `진행 중인 ${currentTeam?.name ?? "내 팀"} QA`}
+                ? "진행 중인 QA"
+                : `${currentTeam?.name ?? "내 팀"} 진행 QA`}
             </span>
-            <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
-              <FolderKanban className="h-4 w-4" />
-            </span>
+            <FolderKanban className="h-3.5 w-3.5 text-zinc-400" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2 tabular-nums">
-            <span className="text-2xl font-extrabold text-slate-900">
-              {activeCycles.length}건
+          <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl font-bold tracking-tight text-zinc-950">
+              {activeCycles.length}
             </span>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-zinc-400">
               / 누적 {teamCycles.length}건
             </span>
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span>등록된 웹서비스 {projects.length}개</span>
-            <span className="font-semibold text-indigo-600">
+          <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span className="truncate">웹서비스 {projects.length}개</span>
+            <span
+              className={`shrink-0 whitespace-nowrap font-medium ${
+                activeTab === "cycles" ? "text-zinc-950" : "text-zinc-400"
+              }`}
+            >
               {activeTab === "cycles" ? "선택됨" : "보기 →"}
             </span>
           </p>
@@ -217,38 +224,43 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab("checklists")}
-          className={`group cursor-pointer rounded-2xl border p-5 text-left transition-all duration-150 ${
+          className={`relative cursor-pointer border-b border-zinc-200 p-4 text-left transition-colors lg:border-b-0 ${
             activeTab === "checklists"
-              ? "border-emerald-500 bg-white ring-2 ring-emerald-500/20 shadow-md shadow-emerald-500/10"
-              : "border-slate-200/90 bg-white hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-sm"
+              ? "bg-zinc-50/80"
+              : "bg-white hover:bg-zinc-50/50"
           }`}
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          {activeTab === "checklists" && (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+          )}
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
               {isDevAdmin
-                ? "전체 체크리스트 통과율"
-                : `${currentTeam?.name ?? "내 팀"} 체크리스트 통과율`}
+                ? "체크리스트 통과율"
+                : `${currentTeam?.name ?? "내 팀"} 통과율`}
             </span>
-            <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
-              <CheckCircle2 className="h-4 w-4" />
-            </span>
+            <CheckCircle2 className="h-3.5 w-3.5 text-zinc-400" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2 tabular-nums">
-            <span className="text-2xl font-extrabold text-slate-900">
+          <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl font-bold tracking-tight text-zinc-950">
               {overallStats.passRate}%
             </span>
-            <span className="text-xs font-medium text-emerald-600">
-              통과 {overallStats.pass} / 실패 {overallStats.fail}
+            <span className="text-xs text-zinc-500">
+              통과 {overallStats.pass} · 실패 {overallStats.fail}
             </span>
           </div>
-          <div className="mt-2.5 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-2 flex items-center gap-2">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-zinc-100">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
+                className="h-full bg-zinc-900 transition-all"
                 style={{ width: `${overallStats.passRate}%` }}
               />
             </div>
-            <span className="text-[11px] font-semibold text-emerald-700">
+            <span
+              className={`shrink-0 whitespace-nowrap text-[11px] font-medium ${
+                activeTab === "checklists" ? "text-zinc-950" : "text-zinc-400"
+              }`}
+            >
               {activeTab === "checklists" ? "선택됨" : "상세 →"}
             </span>
           </div>
@@ -257,35 +269,40 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab("issues")}
-          className={`group cursor-pointer rounded-2xl border p-5 text-left transition-all duration-150 ${
+          className={`relative cursor-pointer border-b border-zinc-200 p-4 text-left transition-colors sm:border-r sm:border-b-0 lg:border-r-0 ${
             activeTab === "issues"
-              ? "border-rose-500 bg-white ring-2 ring-rose-500/20 shadow-md shadow-rose-500/10"
-              : "border-slate-200/90 bg-white hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-sm"
+              ? "bg-zinc-50/80"
+              : "bg-white hover:bg-zinc-50/50"
           }`}
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          {activeTab === "issues" && (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+          )}
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
               {isDevAdmin
-                ? "전체 미해결 결함"
-                : `${currentTeam?.name ?? "내 팀"} 미해결 결함`}
+                ? "미해결 결함"
+                : `${currentTeam?.name ?? "내 팀"} 미해결`}
             </span>
-            <span className="rounded-xl bg-rose-50 p-2 text-rose-600">
-              <Bug className="h-4 w-4" />
-            </span>
+            <Bug className="h-3.5 w-3.5 text-zinc-400" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2 tabular-nums">
-            <span className="text-2xl font-extrabold text-slate-900">
-              {openIssues.length}건
+          <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl font-bold tracking-tight text-zinc-950">
+              {openIssues.length}
             </span>
             {criticalOpenIssues.length > 0 && (
-              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+              <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700">
                 긴급 {criticalOpenIssues.length}
               </span>
             )}
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span>누적 등록 결함 {teamIssues.length}건</span>
-            <span className="font-semibold text-rose-600">
+          <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span className="truncate">누적 결함 {teamIssues.length}건</span>
+            <span
+              className={`shrink-0 whitespace-nowrap font-medium ${
+                activeTab === "issues" ? "text-zinc-950" : "text-zinc-400"
+              }`}
+            >
               {activeTab === "issues" ? "선택됨" : "보기 →"}
             </span>
           </p>
@@ -294,31 +311,36 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab("automation")}
-          className={`group cursor-pointer rounded-2xl border p-5 text-left transition-all duration-150 ${
+          className={`relative cursor-pointer p-4 text-left transition-colors ${
             activeTab === "automation"
-              ? "border-violet-500 bg-white ring-2 ring-violet-500/20 shadow-md shadow-violet-500/10"
-              : "border-slate-200/90 bg-white hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-sm"
+              ? "bg-zinc-50/80"
+              : "bg-white hover:bg-zinc-50/50"
           }`}
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>자동화 QA 진단 실행</span>
-            <span className="rounded-xl bg-violet-50 p-2 text-violet-600">
-              <Bot className="h-4 w-4" />
-            </span>
+          {activeTab === "automation" && (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+          )}
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
+            <span>자동화 점검</span>
+            <Bot className="h-3.5 w-3.5 text-zinc-400" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2 tabular-nums">
-            <span className="text-2xl font-extrabold text-slate-900">
+          <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl font-bold tracking-tight text-zinc-950">
               {teamAutomationRuns.length}회
             </span>
             {teamAutomationRuns[0] && (
-              <span className="text-xs font-semibold text-violet-600">
+              <span className="text-xs text-zinc-500">
                 최근 {teamAutomationRuns[0].score}점
               </span>
             )}
           </div>
-          <p className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span>URL 자동 점검</span>
-            <span className="font-semibold text-violet-600">
+          <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span className="truncate">URL 자동 점검</span>
+            <span
+              className={`shrink-0 whitespace-nowrap font-medium ${
+                activeTab === "automation" ? "text-zinc-950" : "text-zinc-400"
+              }`}
+            >
               {activeTab === "automation" ? "선택됨" : "이력 →"}
             </span>
           </p>
@@ -329,28 +351,28 @@ export default function DashboardPage() {
       <div className="space-y-6">
           {activeTab === "cycles" && (
           <>
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <section className="rounded-lg border border-zinc-200 bg-white p-5 ">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <Activity className="h-4 w-4 text-indigo-600" />
+              <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
+                <Activity className="h-4 w-4 text-zinc-900" />
                 진행 중인 QA 사이클
               </h2>
               <Link
                 href="/projects"
-                className="text-xs font-medium text-indigo-600 hover:underline"
+                className="text-xs font-medium text-zinc-900 hover:underline"
               >
                 전체 보기
               </Link>
             </div>
 
             {activeCycles.length === 0 ? (
-              <div className="mt-4 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
-                <p className="text-sm font-semibold text-slate-700">
+              <div className="mt-4 rounded-md border-2 border-dashed border-zinc-200 bg-zinc-50/50 p-8 text-center">
+                <p className="text-sm font-semibold text-zinc-700">
                   진행 중인 QA가 없습니다.
                 </p>
                 <Link
                   href="/projects"
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
                 >
                   새 QA 등록
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -375,16 +397,16 @@ export default function DashboardPage() {
                     <Link
                       key={cycle.id}
                       href={`/projects/${cycle.project_id}/cycles/${cycle.id}`}
-                      className="block rounded-xl border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/20"
+                      className="block rounded-md border border-zinc-200 p-4 transition hover:border-zinc-400 hover:bg-zinc-50"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-bold text-zinc-700">
                               {project?.key ?? "QA"}
                             </span>
                             {isDevAdmin && cycle.owner_team_id && teamMap.get(cycle.owner_team_id) && (
-                              <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                              <span className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
                                 <span
                                   className="h-2 w-2 rounded-full"
                                   style={{
@@ -395,7 +417,7 @@ export default function DashboardPage() {
                                 {teamMap.get(cycle.owner_team_id)!.name} 등록
                               </span>
                             )}
-                            <span className="text-sm font-bold text-slate-900">
+                            <span className="text-sm font-bold text-zinc-900">
                               {cycle.title}
                             </span>
                             <span
@@ -406,17 +428,17 @@ export default function DashboardPage() {
                               {CYCLE_STATUS_META[cycle.status].label}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-zinc-500">
                             {project?.name} · 대상 URL: {cycle.target_url} ·
                             시작일 {formatShortDate(cycle.started_at)}
                           </p>
                         </div>
 
                         <div className="text-right">
-                          <div className="text-lg font-bold text-indigo-600">
+                          <div className="text-lg font-bold text-zinc-900">
                             {stats.passRate}%
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-zinc-500">
                             통과 {stats.pass}/{stats.effectiveTotal} · 미해결 이슈{" "}
                             {cycleOpenIssues}건
                           </div>
@@ -425,7 +447,7 @@ export default function DashboardPage() {
 
                       {/* 내 팀 진행률 바 */}
                       <div className="mt-3">
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100">
                           <div
                             className="h-full rounded-full transition-all"
                             style={{
@@ -443,23 +465,23 @@ export default function DashboardPage() {
           </section>
 
           {/* 완료된 QA 이력 아카이브 */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <section className="rounded-lg border border-zinc-200 bg-white p-5 ">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
                 <Clock className="h-4 w-4 text-emerald-600" />
                 완료된 QA
               </h2>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-zinc-400">
                 최근 {completedCycles.length}건
               </span>
             </div>
 
             {completedCycles.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-zinc-500">
                 완료된 QA가 없습니다.
               </p>
             ) : (
-              <div className="mt-3 divide-y divide-slate-100">
+              <div className="mt-3 divide-y divide-zinc-100">
                 {completedCycles.map((cycle) => {
                   const project = projectMap.get(cycle.project_id);
                   const stats = calculateChecklistStats(
@@ -469,23 +491,23 @@ export default function DashboardPage() {
                     <Link
                       key={cycle.id}
                       href={`/projects/${cycle.project_id}/cycles/${cycle.id}`}
-                      className="flex items-start justify-between gap-4 py-3 hover:bg-slate-50/70"
+                      className="flex items-start justify-between gap-4 py-3 hover:bg-zinc-50/70"
                     >
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                             {cycle.release_version}
                           </span>
-                          <span className="text-sm font-semibold text-slate-800">
+                          <span className="text-sm font-semibold text-zinc-800">
                             {cycle.title}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-zinc-500">
                           {cycle.ai_summary ||
                             `${project?.name ?? ""} · 통과율 ${stats.passRate}% (${stats.pass}/${stats.effectiveTotal})`}
                         </p>
                       </div>
-                      <span className="shrink-0 text-xs text-slate-400">
+                      <span className="shrink-0 text-xs text-zinc-400">
                         {formatShortDate(cycle.completed_at || cycle.created_at)}
                       </span>
                     </Link>
@@ -499,9 +521,9 @@ export default function DashboardPage() {
 
           {/* 탭 2: 체크리스트 상세 목록 */}
           {activeTab === "checklists" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section className="rounded-lg border border-zinc-200 bg-white p-5 ">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   체크리스트 점검 현황 ({filteredDashboardChecklists.length}건)
                 </h2>
@@ -522,7 +544,7 @@ export default function DashboardPage() {
                       className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                         checklistFilter === key
                           ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                       }`}
                     >
                       {label}
@@ -532,11 +554,11 @@ export default function DashboardPage() {
               </div>
 
               {filteredDashboardChecklists.length === 0 ? (
-                <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+                <div className="mt-4 rounded-md border border-dashed border-zinc-200 p-8 text-center text-xs text-zinc-500">
                   해당 상태의 체크리스트 항목이 없습니다.
                 </div>
               ) : (
-                <div className="mt-4 divide-y divide-slate-100">
+                <div className="mt-4 divide-y divide-zinc-100">
                   {filteredDashboardChecklists.map((item) => {
                     const team = teamMap.get(item.team_id);
                     const cycle = cycleMap.get(item.cycle_id);
@@ -549,12 +571,12 @@ export default function DashboardPage() {
                             ? `/projects/${cycle.project_id}/cycles/${cycle.id}?tab=checklist`
                             : "/projects"
                         }
-                        className="flex flex-wrap items-start justify-between gap-3 py-3 transition hover:bg-slate-50/80"
+                        className="flex flex-wrap items-start justify-between gap-3 py-3 transition hover:bg-zinc-50/80"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {team && (
-                              <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                              <span className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
                                 <span
                                   className="h-2 w-2 rounded-full"
                                   style={{ backgroundColor: team.color }}
@@ -563,16 +585,16 @@ export default function DashboardPage() {
                               </span>
                             )}
                             {cycle?.qa_key && (
-                              <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-900">
                                 {cycle.qa_key}
                               </span>
                             )}
-                            <span className="text-xs font-semibold text-slate-900">
+                            <span className="text-xs font-semibold text-zinc-900">
                               {item.title}
                             </span>
                           </div>
                           {item.evidence_note && (
-                            <p className="mt-1 text-[11px] text-slate-500">
+                            <p className="mt-1 text-[11px] text-zinc-500">
                               메모: {item.evidence_note}
                             </p>
                           )}
@@ -592,14 +614,14 @@ export default function DashboardPage() {
 
           {/* 탭 3: 미해결 결함 전체 목록 (칸반 / 리스트 전환 + 자동 저장) */}
           {activeTab === "issues" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section className="rounded-lg border border-zinc-200 bg-white p-5 ">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
                   <Bug className="h-4 w-4 text-rose-600" />
                   미해결 결함 ({openIssues.length}건)
                 </h2>
                 <div
-                  className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+                  className="flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5"
                   title="보기 방식은 자동 저장됩니다"
                 >
                   <button
@@ -607,8 +629,8 @@ export default function DashboardPage() {
                     onClick={() => setIssueViewMode("kanban")}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
                       issueViewMode === "kanban"
-                        ? "bg-white text-indigo-700 shadow-2xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-white text-zinc-900 shadow-2xs"
+                        : "text-zinc-500 hover:text-zinc-800"
                     }`}
                   >
                     <Kanban className="h-3.5 w-3.5" />
@@ -619,8 +641,8 @@ export default function DashboardPage() {
                     onClick={() => setIssueViewMode("list")}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
                       issueViewMode === "list"
-                        ? "bg-white text-indigo-700 shadow-2xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-white text-zinc-900 shadow-2xs"
+                        : "text-zinc-500 hover:text-zinc-800"
                     }`}
                   >
                     <List className="h-3.5 w-3.5" />
@@ -630,7 +652,7 @@ export default function DashboardPage() {
               </div>
 
               {openIssues.length === 0 ? (
-                <div className="mt-4 rounded-xl bg-emerald-50 p-8 text-center text-xs font-semibold text-emerald-700">
+                <div className="mt-4 rounded-md bg-emerald-50 p-8 text-center text-xs font-semibold text-emerald-700">
                   미해결 결함이 없습니다.
                 </div>
               ) : issueViewMode === "kanban" ? (
@@ -643,13 +665,13 @@ export default function DashboardPage() {
                     return (
                       <div
                         key={colStatus}
-                        className={`flex min-h-[240px] flex-col rounded-xl border border-slate-200 border-t-4 bg-slate-50/70 p-3 ${meta.columnClass}`}
+                        className={`flex min-h-[240px] flex-col rounded-md border border-zinc-200 border-t-4 bg-zinc-50/70 p-3 ${meta.columnClass}`}
                       >
                         <div className="mb-2.5 flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-800">
+                          <span className="text-xs font-bold text-zinc-800">
                             {meta.label.split(" ")[0]}
                           </span>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-zinc-600">
                             {colIssues.length}
                           </span>
                         </div>
@@ -664,10 +686,10 @@ export default function DashboardPage() {
                                     ? `/projects/${issue.project_id}/cycles/${issue.cycle_id}?tab=issues&issue=${issue.id}`
                                     : "/projects"
                                 }
-                                className="block rounded-xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-indigo-300"
+                                className="block rounded-md border border-zinc-200 bg-white p-3 shadow-2xs transition hover:border-zinc-400"
                               >
                                 <div className="flex items-center justify-between gap-1.5">
-                                  <span className="text-[11px] font-bold text-slate-500">
+                                  <span className="text-[11px] font-bold text-zinc-500">
                                     {issue.issue_key}
                                   </span>
                                   <span
@@ -679,10 +701,10 @@ export default function DashboardPage() {
                                     {ISSUE_SEVERITY_META[issue.severity].label}
                                   </span>
                                 </div>
-                                <div className="mt-1.5 line-clamp-2 text-xs font-semibold text-slate-900">
+                                <div className="mt-1.5 line-clamp-2 text-xs font-semibold text-zinc-900">
                                   {issue.title}
                                 </div>
-                                <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+                                <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500">
                                   <span>{team?.name ?? "기타"}</span>
                                   <span>{issue.assignee_name || "미지정"}</span>
                                 </div>
@@ -709,11 +731,11 @@ export default function DashboardPage() {
                             ? `/projects/${issue.project_id}/cycles/${issue.cycle_id}?tab=issues&issue=${issue.id}`
                             : "/projects"
                         }
-                        className="block rounded-xl border border-slate-200 p-3.5 transition hover:border-rose-300 hover:bg-rose-50/20"
+                        className="block rounded-md border border-zinc-200 p-3.5 transition hover:border-rose-300 hover:bg-rose-50/20"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-slate-500">
+                            <span className="text-xs font-bold text-zinc-500">
                               {issue.issue_key}
                             </span>
                             <span
@@ -724,7 +746,7 @@ export default function DashboardPage() {
                               {ISSUE_SEVERITY_META[issue.severity].label}
                             </span>
                             {team && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-700">
                                 <span
                                   className="h-2 w-2 rounded-full"
                                   style={{ backgroundColor: team.color }}
@@ -741,10 +763,10 @@ export default function DashboardPage() {
                             {ISSUE_STATUS_META[issue.status].label.split(" ")[0]}
                           </span>
                         </div>
-                        <div className="mt-1.5 text-sm font-bold text-slate-900">
+                        <div className="mt-1.5 text-sm font-bold text-zinc-900">
                           {issue.title}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between text-[11px] text-zinc-500">
                           <span>
                             {cycle ? `${cycle.qa_key ?? ""} ${cycle.title}` : ""}
                           </span>
@@ -763,19 +785,19 @@ export default function DashboardPage() {
 
           {/* 탭 4: 자동화 QA 진단 실행 이력 */}
           {activeTab === "automation" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section className="rounded-lg border border-zinc-200 bg-white p-5 ">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <Bot className="h-4 w-4 text-violet-600" />
+                <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
+                  <Bot className="h-4 w-4 text-zinc-700" />
                   자동 점검 이력 ({teamAutomationRuns.length}회)
                 </h2>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-zinc-400">
                   항목 클릭 시 상세 보기
                 </span>
               </div>
 
               {teamAutomationRuns.length === 0 ? (
-                <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+                <div className="mt-4 rounded-md border border-dashed border-zinc-200 p-8 text-center text-xs text-zinc-500">
                   실행된 자동 점검 이력이 없습니다.
                 </div>
               ) : (
@@ -790,11 +812,11 @@ export default function DashboardPage() {
                             ? `/projects/${cycle.project_id}/cycles/${cycle.id}?tab=automation`
                             : "/projects"
                         }
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-violet-300 hover:bg-violet-50/20"
+                        className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-zinc-200 p-4 transition hover:border-zinc-400 hover:bg-zinc-50"
                       >
                         <div className="flex items-center gap-3.5">
                           <div
-                            className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl border font-bold ${
+                            className={`flex h-12 w-12 flex-col items-center justify-center rounded-md border font-bold ${
                               run.score >= 85
                                 ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                                 : run.score >= 60
@@ -808,15 +830,15 @@ export default function DashboardPage() {
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               {cycle?.qa_key && (
-                                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                                <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-900">
                                   {cycle.qa_key}
                                 </span>
                               )}
-                              <span className="text-sm font-bold text-slate-900">
+                              <span className="text-sm font-bold text-zinc-900">
                                 {run.target_url}
                               </span>
                             </div>
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-zinc-500">
                               HTTP {run.summary.http_status ?? "-"} ·{" "}
                               {run.summary.response_time_ms ?? "-"}ms · 통과{" "}
                               {run.summary.passed} · 주의 {run.summary.warned} ·
@@ -824,7 +846,7 @@ export default function DashboardPage() {
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-zinc-400">
                           {formatDateTime(run.created_at)}
                         </span>
                       </Link>

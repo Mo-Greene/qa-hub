@@ -18,33 +18,33 @@ export const CHECKLIST_STATUS_META: Record<
 > = {
   todo: {
     label: "대기",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
-    dotClass: "bg-slate-400",
+    badgeClass: "bg-zinc-50 text-zinc-600 border-zinc-200",
+    dotClass: "bg-zinc-400",
   },
   in_progress: {
     label: "진행중",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-    dotClass: "bg-blue-500",
+    badgeClass: "bg-zinc-100 text-zinc-900 border-zinc-300",
+    dotClass: "bg-zinc-700",
   },
   pass: {
     label: "통과",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    dotClass: "bg-emerald-500",
+    badgeClass: "bg-emerald-50/70 text-emerald-800 border-emerald-200",
+    dotClass: "bg-emerald-600",
   },
   fail: {
     label: "실패",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
-    dotClass: "bg-rose-500",
+    badgeClass: "bg-red-50/80 text-red-700 border-red-200",
+    dotClass: "bg-red-600",
   },
   blocked: {
     label: "보류",
-    badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+    badgeClass: "bg-amber-50/70 text-amber-800 border-amber-200",
     dotClass: "bg-amber-500",
   },
   na: {
     label: "해당없음",
-    badgeClass: "bg-zinc-100 text-zinc-500 border-zinc-200",
-    dotClass: "bg-zinc-400",
+    badgeClass: "bg-zinc-50 text-zinc-400 border-zinc-200",
+    dotClass: "bg-zinc-300",
   },
 };
 
@@ -54,19 +54,19 @@ export const PRIORITY_META: Record<
 > = {
   critical: {
     label: "최우선",
-    badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
+    badgeClass: "bg-red-50 text-red-700 border-red-200",
   },
   high: {
     label: "높음",
-    badgeClass: "bg-orange-100 text-orange-800 border-orange-200",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
   medium: {
     label: "보통",
-    badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
+    badgeClass: "bg-zinc-100 text-zinc-700 border-zinc-200",
   },
   low: {
     label: "낮음",
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    badgeClass: "bg-zinc-50 text-zinc-500 border-zinc-200",
   },
 };
 
@@ -80,15 +80,15 @@ export const ISSUE_SEVERITY_META: Record<
   },
   critical: {
     label: "Critical",
-    badgeClass: "bg-rose-100 text-rose-800 border-rose-300",
+    badgeClass: "bg-red-50 text-red-700 border-red-200",
   },
   major: {
     label: "Major",
-    badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
   minor: {
     label: "Minor",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
+    badgeClass: "bg-zinc-100 text-zinc-600 border-zinc-200",
   },
 };
 
@@ -98,28 +98,28 @@ export const ISSUE_STATUS_META: Record<
 > = {
   open: {
     label: "접수됨 (Open)",
-    columnClass: "border-t-rose-500",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+    columnClass: "border-t-red-500",
+    badgeClass: "bg-red-50 text-red-700 border-red-200",
   },
   in_progress: {
     label: "수정중 (In Progress)",
-    columnClass: "border-t-blue-500",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    columnClass: "border-t-zinc-800",
+    badgeClass: "bg-zinc-100 text-zinc-900 border-zinc-300",
   },
   in_review: {
     label: "재검증 대기 (In Review)",
-    columnClass: "border-t-violet-500",
-    badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
+    columnClass: "border-t-amber-500",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
   resolved: {
     label: "해결됨 (Resolved)",
-    columnClass: "border-t-emerald-500",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    columnClass: "border-t-emerald-600",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   closed: {
     label: "종료 (Closed)",
-    columnClass: "border-t-slate-400",
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    columnClass: "border-t-zinc-300",
+    badgeClass: "bg-zinc-50 text-zinc-500 border-zinc-200",
   },
 };
 
@@ -129,19 +129,19 @@ export const CYCLE_STATUS_META: Record<
 > = {
   planned: {
     label: "예정",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+    badgeClass: "bg-zinc-50 text-zinc-600 border-zinc-200",
   },
   in_progress: {
-    label: "QA 진행중",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    label: "진행중",
+    badgeClass: "bg-zinc-900 text-white border-zinc-900",
   },
   completed: {
-    label: "QA 완료",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    label: "완료",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   archived: {
     label: "보관됨",
-    badgeClass: "bg-zinc-100 text-zinc-500 border-zinc-200",
+    badgeClass: "bg-zinc-50 text-zinc-400 border-zinc-200",
   },
 };
 
@@ -150,12 +150,12 @@ export const QA_SCOPE_META: Record<
   { label: string; badgeClass: string }
 > = {
   release: {
-    label: "배포 단위 QA",
-    badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
+    label: "배포 QA",
+    badgeClass: "bg-zinc-100 text-zinc-700 border-zinc-200",
   },
   project: {
-    label: "프로젝트 단위 QA",
-    badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+    label: "프로젝트 QA",
+    badgeClass: "bg-white text-zinc-700 border-zinc-300",
   },
 };
 
@@ -165,19 +165,19 @@ export const TEAM_SIGNOFF_META: Record<
 > = {
   pending: {
     label: "대기",
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    badgeClass: "bg-zinc-50 text-zinc-600 border-zinc-200",
   },
   in_progress: {
-    label: "QA 진행중",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    label: "진행중",
+    badgeClass: "bg-zinc-100 text-zinc-900 border-zinc-300",
   },
   approved: {
     label: "검수 완료",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   rejected: {
     label: "이슈/반려",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+    badgeClass: "bg-red-50 text-red-700 border-red-200",
   },
 };
 
@@ -286,11 +286,11 @@ export const INCIDENT_DETECTION_META: Record<
   },
   internal: {
     label: "내부",
-    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    badgeClass: "bg-zinc-100 text-zinc-700 border-zinc-200",
   },
   "": {
     label: "미지정",
-    badgeClass: "bg-slate-100 text-slate-500 border-slate-200",
+    badgeClass: "bg-zinc-50 text-zinc-500 border-zinc-200",
   },
 };
 
@@ -300,11 +300,11 @@ export const PREVENTION_STATUS_META: Record<
 > = {
   not_started: {
     label: "미착수",
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    badgeClass: "bg-zinc-100 text-zinc-600 border-zinc-200",
   },
   in_progress: {
     label: "진행중",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    badgeClass: "bg-zinc-900 text-white border-zinc-900",
   },
   completed: {
     label: "완료",

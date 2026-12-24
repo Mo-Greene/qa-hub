@@ -7,7 +7,6 @@ import {
   Image as ImageIcon,
   Plus,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useQa } from "@/lib/data/QaContext";
@@ -147,7 +146,7 @@ export function ChecklistBoard({
     <div className="space-y-4">
       {/* 로그인한 팀 전용 헤더 바 */}
       {lockedTeamId ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2">
             <span
               className="h-2.5 w-2.5 rounded-full"
@@ -155,10 +154,10 @@ export function ChecklistBoard({
                 backgroundColor: teamMap.get(lockedTeamId)?.color ?? "#6366f1",
               }}
             />
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-zinc-900">
               {teamMap.get(lockedTeamId)?.name ?? "내 팀"} 체크리스트
             </span>
-            <span className="text-slate-400">
+            <span className="text-zinc-400">
               ({filteredItems.length}개 항목)
             </span>
           </div>
@@ -171,8 +170,8 @@ export function ChecklistBoard({
             onClick={() => setSelectedTeamId("ALL")}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               selectedTeamId === "ALL"
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                ? "border-zinc-900 bg-zinc-100 text-zinc-900"
+                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
             }`}
           >
             전체 ({cycleItems.length})
@@ -199,8 +198,8 @@ export function ChecklistBoard({
                 onClick={() => setSelectedTeamId(team.id)}
                 className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    ? "border-zinc-900 bg-zinc-100 text-zinc-900"
+                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                 }`}
               >
                 <span
@@ -232,8 +231,8 @@ export function ChecklistBoard({
 
         {/* 특정 팀을 선택했을 때만 해당 팀 검수 상태(Sign-off) 전환 표시 */}
         {selectedTeamId !== "ALL" && onUpdateTeamSignoff && (
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1">
-            <span className="text-[11px] font-semibold text-slate-600">
+          <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1">
+            <span className="text-[11px] font-semibold text-zinc-600">
               {teamMap.get(selectedTeamId)?.name} 검수:
             </span>
             <select
@@ -260,15 +259,15 @@ export function ChecklistBoard({
       )}
 
       {/* 툴바: 검색, 상태 필터, 항목 추가 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-zinc-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="점검 항목 또는 증적 검색..."
-              className="w-56 rounded-lg border border-slate-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-indigo-500"
+              className="w-56 rounded-lg border border-zinc-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-zinc-900"
             />
           </div>
 
@@ -277,7 +276,7 @@ export function ChecklistBoard({
             onChange={(e) =>
               setStatusFilter(e.target.value as ChecklistStatus | "ALL")
             }
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
+            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700 outline-none focus:border-zinc-900"
           >
             <option value="ALL">모든 상태</option>
             <option value="todo">대기</option>
@@ -293,7 +292,7 @@ export function ChecklistBoard({
           <button
             type="button"
             onClick={() => setShowAddRow((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800"
           >
             <Plus className="h-3.5 w-3.5" />
             항목 추가
@@ -305,13 +304,13 @@ export function ChecklistBoard({
       {showAddRow && (
         <form
           onSubmit={handleAddSingleItem}
-          className="grid grid-cols-1 gap-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 sm:grid-cols-12"
+          className="grid grid-cols-1 gap-2 rounded-md border border-zinc-200 bg-zinc-50 p-3 sm:grid-cols-12"
         >
           <select
             value={selectedTeamId !== "ALL" ? selectedTeamId : newTeamId}
             onChange={(e) => setNewTeamId(e.target.value)}
             disabled={selectedTeamId !== "ALL"}
-            className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-100 disabled:text-slate-500"
+            className="sm:col-span-2 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs disabled:bg-zinc-100 disabled:text-zinc-500"
           >
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
@@ -323,19 +322,19 @@ export function ChecklistBoard({
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
             placeholder="카테고리"
-            className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+            className="sm:col-span-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
           />
           <input
             required
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="점검 항목 제목"
-            className="sm:col-span-5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+            className="sm:col-span-5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
           />
           <select
             value={newPriority}
             onChange={(e) => setNewPriority(e.target.value as PriorityLevel)}
-            className="sm:col-span-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+            className="sm:col-span-1 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs"
           >
             <option value="critical">최우선</option>
             <option value="high">높음</option>
@@ -344,7 +343,7 @@ export function ChecklistBoard({
           </select>
           <button
             type="submit"
-            className="sm:col-span-2 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="sm:col-span-2 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800"
           >
             추가 저장
           </button>
@@ -352,31 +351,31 @@ export function ChecklistBoard({
             value={newCheckMethod}
             onChange={(e) => setNewCheckMethod(e.target.value)}
             placeholder="(선택) 확인 방법 / 통과 기준"
-            className="sm:col-span-12 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+            className="sm:col-span-12 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
           />
         </form>
       )}
 
       {/* 시트 스타일 실행 테이블 */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+      <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white ">
+        <table className="min-w-full divide-y divide-zinc-200 text-left text-xs">
+          <thead className="bg-zinc-50 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="w-28 px-3 py-3">팀</th>
-              <th className="w-28 px-3 py-3">카테고리</th>
-              <th className="min-w-[260px] px-3 py-3">QA 점검 항목</th>
-              <th className="w-28 px-3 py-3">상태</th>
-              <th className="w-36 px-3 py-3">담당자</th>
-              <th className="min-w-[210px] px-3 py-3">증적 / 확인 메모</th>
-              <th className="w-28 px-3 py-3 text-right">이슈 연동</th>
+              <th className="w-24 whitespace-nowrap px-3 py-3">팀</th>
+              <th className="w-28 whitespace-nowrap px-3 py-3">카테고리</th>
+              <th className="min-w-[240px] px-3 py-3">QA 점검 항목</th>
+              <th className="w-32 min-w-[128px] whitespace-nowrap px-3 py-3">상태</th>
+              <th className="w-32 whitespace-nowrap px-3 py-3">담당자</th>
+              <th className="min-w-[190px] px-3 py-3">증적 / 확인 메모</th>
+              <th className="w-36 whitespace-nowrap px-3 py-3 text-right">이슈 연동</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-zinc-100">
             {filteredItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={7}
-                  className="px-4 py-10 text-center text-xs text-slate-400"
+                  className="px-4 py-10 text-center text-xs text-zinc-400"
                 >
                   표시할 항목이 없습니다.
                 </td>
@@ -389,13 +388,13 @@ export function ChecklistBoard({
                 return (
                   <tr
                     key={item.id}
-                    className={`transition hover:bg-slate-50/70 ${
+                    className={`transition hover:bg-zinc-50/70 ${
                       item.status === "fail" ? "bg-rose-50/30" : ""
                     }`}
                   >
                     <td className="px-3 py-3 align-top">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700"
                       >
                         <span
                           className="h-2 w-2 rounded-full"
@@ -406,7 +405,7 @@ export function ChecklistBoard({
                     </td>
 
                     <td className="px-3 py-3 align-top">
-                      <div className="font-medium text-slate-700">
+                      <div className="font-medium text-zinc-700">
                         {item.category}
                       </div>
                       <span
@@ -423,7 +422,7 @@ export function ChecklistBoard({
                         <button
                           type="button"
                           onClick={() => setDetailItem(item)}
-                          className="text-left font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
+                          className="text-left font-semibold text-zinc-900 hover:text-zinc-900 hover:underline"
                           title="상세 기준 수정 및 증적 스크린샷 첨부"
                         >
                           {item.title}
@@ -440,25 +439,24 @@ export function ChecklistBoard({
                           </button>
                         )}
                         {item.ai_generated && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
-                            <Sparkles className="h-2.5 w-2.5" />
+                          <span className="inline-flex items-center rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600">
                             AI
                           </span>
                         )}
                         {item.automation_rule_key && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
                             <Bot className="h-2.5 w-2.5" />
                             자동
                           </span>
                         )}
                       </div>
                       {item.description && (
-                        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                        <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
                           {item.description}
                         </p>
                       )}
                       {item.check_method && (
-                        <p className="mt-0.5 text-[11px] text-slate-400">
+                        <p className="mt-0.5 text-[11px] text-zinc-400">
                           방법: {item.check_method}
                         </p>
                       )}
@@ -484,6 +482,7 @@ export function ChecklistBoard({
 
                     <td className="px-3 py-3 align-top">
                       <select
+                        aria-label={`${item.title} 상태`}
                         value={item.status}
                         onChange={(e) => {
                           const nextStatus = e.target.value as ChecklistStatus;
@@ -492,7 +491,7 @@ export function ChecklistBoard({
                             assignee_name: item.assignee_name || user.full_name,
                           });
                         }}
-                        className={`w-full rounded-lg border px-2 py-1 text-xs font-semibold outline-none ${statusMeta.badgeClass}`}
+                        className={`w-full min-w-[116px] rounded-lg border px-2 py-1 text-xs font-semibold outline-none ${statusMeta.badgeClass}`}
                       >
                         <option value="todo">대기</option>
                         <option value="in_progress">진행중</option>
@@ -520,7 +519,7 @@ export function ChecklistBoard({
                           }
                         }}
                         placeholder="담당자 입력"
-                        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-slate-700 outline-none hover:border-slate-200 focus:border-indigo-400 focus:bg-white"
+                        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-zinc-700 outline-none hover:border-zinc-200 focus:border-zinc-900 focus:bg-white"
                       />
                     </td>
 
@@ -541,23 +540,23 @@ export function ChecklistBoard({
                           }
                         }}
                         placeholder="확인 메모 입력"
-                        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-slate-700 outline-none hover:border-slate-200 focus:border-indigo-400 focus:bg-white"
+                        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-zinc-700 outline-none hover:border-zinc-200 focus:border-zinc-900 focus:bg-white"
                       />
                     </td>
 
-                    <td className="px-3 py-3 text-right align-top">
+                    <td className="px-3 py-3 text-right align-top whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1">
                         <button
                           type="button"
                           onClick={() => onCreateIssueFromItem(item)}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                             item.status === "fail"
                               ? "bg-rose-600 text-white hover:bg-rose-700"
-                              : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                              : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
                           }`}
                           title="이 항목으로 버그/이슈 티켓 생성"
                         >
-                          <Bug className="h-3 w-3" />
+                          <Bug className="h-3 w-3 shrink-0" />
                           이슈 등록
                         </button>
                         <button
@@ -567,7 +566,7 @@ export function ChecklistBoard({
                               deleteChecklistItem(item.id);
                             }
                           }}
-                          className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
                           title="항목 삭제"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

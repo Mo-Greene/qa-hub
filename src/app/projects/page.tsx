@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -75,6 +75,17 @@ export default function ProjectsPage() {
   );
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!showProjectModal && !cycleTargetProjectId) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (cycleTargetProjectId) setCycleTargetProjectId(null);
+      else if (showProjectModal) setShowProjectModal(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [cycleTargetProjectId, showProjectModal]);
 
   const myChecklistCycleIds = new Set(
     currentTeam
@@ -175,7 +186,7 @@ export default function ProjectsPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-zinc-900">
             {currentTeam && (
               <span
                 className="h-3.5 w-3.5 rounded-full"
@@ -188,7 +199,7 @@ export default function ProjectsPage() {
               ? `${currentTeam.name} QA 이슈`
               : "QA 이슈"}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-zinc-500">
             {isDevAdmin
               ? "웹서비스별 QA 목록입니다."
               : `${currentTeam?.name ?? "소속 팀"}이 참여 중인 QA 목록입니다.`}
@@ -197,7 +208,7 @@ export default function ProjectsPage() {
 
         <div className="flex items-center gap-2">
           <div
-            className="flex rounded-lg border border-slate-200 bg-white p-0.5"
+            className="flex rounded-lg border border-zinc-200 bg-white p-0.5"
             title="보기 방식은 자동 저장됩니다"
           >
             <button
@@ -205,8 +216,8 @@ export default function ProjectsPage() {
               onClick={() => setViewMode("kanban")}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
                 viewMode === "kanban"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-zinc-900 text-white"
+                  : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
               <Kanban className="h-3.5 w-3.5" />
@@ -217,8 +228,8 @@ export default function ProjectsPage() {
               onClick={() => setViewMode("list")}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
                 viewMode === "list"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-zinc-900 text-white"
+                  : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -237,7 +248,7 @@ export default function ProjectsPage() {
               setProjDesc("");
               setShowProjectModal(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-zinc-800"
           >
             <FolderPlus className="h-4 w-4" />
             새 웹서비스 등록
@@ -247,14 +258,14 @@ export default function ProjectsPage() {
 
       <div className="space-y-5">
         {projects.length === 0 && (
-          <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+          <div className="rounded-lg border-2 border-dashed border-zinc-200 bg-white p-12 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900">
               <FolderPlus className="h-6 w-6" />
             </div>
-            <h2 className="mt-4 text-base font-bold text-slate-900">
+            <h2 className="mt-4 text-base font-bold text-zinc-900">
               등록된 웹서비스가 없습니다.
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-zinc-500">
               웹서비스를 먼저 등록해 주세요.
             </p>
             <button
@@ -263,7 +274,7 @@ export default function ProjectsPage() {
                 setFormError(null);
                 setShowProjectModal(true);
               }}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-5 py-2.5 text-xs font-semibold text-white  hover:bg-zinc-800"
             >
               <FolderPlus className="h-4 w-4" />
               웹서비스 등록
@@ -296,15 +307,15 @@ export default function ProjectsPage() {
           return (
             <div
               key={project.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+              className="rounded-lg border border-zinc-200 bg-white p-5 "
             >
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-100 pb-4">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
+                    <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-bold text-zinc-900">
                       {project.key}
                     </span>
-                    <h2 className="text-lg font-bold text-slate-900">
+                    <h2 className="text-lg font-bold text-zinc-900">
                       {project.name}
                     </h2>
                     {projectOpenIssues > 0 && (
@@ -313,14 +324,14 @@ export default function ProjectsPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-zinc-500">
                     {project.description || "설명이 없습니다."}
                   </p>
                   <a
                     href={toSafeHttpUrl(project.target_url)}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                    className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-900 hover:underline"
                   >
                     <Globe className="h-3.5 w-3.5" />
                     {project.target_url}
@@ -340,7 +351,7 @@ export default function ProjectsPage() {
                       setProjDesc(project.description);
                       setShowProjectModal(true);
                     }}
-                    className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                    className="rounded-lg border border-zinc-200 p-2 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
                     title="웹서비스 수정"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -357,7 +368,7 @@ export default function ProjectsPage() {
                           deleteProject(project.id);
                         }
                       }}
-                      className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg border border-zinc-200 p-2 text-zinc-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                       title="웹서비스 삭제"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -366,7 +377,7 @@ export default function ProjectsPage() {
                   <button
                     type="button"
                     onClick={() => openCycleModal(project.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-900 hover:bg-zinc-200/70"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     새 QA 이슈 생성
@@ -375,7 +386,7 @@ export default function ProjectsPage() {
               </div>
 
               {projectCycles.length === 0 ? (
-                <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                <div className="mt-4 rounded-md border border-dashed border-zinc-200 p-6 text-center text-xs text-zinc-500">
                   등록된 QA가 없습니다.
                 </div>
               ) : viewMode === "kanban" ? (
@@ -387,7 +398,7 @@ export default function ProjectsPage() {
                     return (
                       <div
                         key={colStatus}
-                        className="flex min-h-[220px] flex-col rounded-xl border border-slate-200 bg-slate-50/70 p-3"
+                        className="flex min-h-[220px] flex-col rounded-md border border-zinc-200 bg-zinc-50/70 p-3"
                       >
                         <div className="mb-2.5 flex items-center justify-between">
                           <span
@@ -395,7 +406,7 @@ export default function ProjectsPage() {
                           >
                             {CYCLE_STATUS_META[colStatus].label}
                           </span>
-                          <span className="text-xs font-bold text-slate-500">
+                          <span className="text-xs font-bold text-zinc-500">
                             {colCycles.length}
                           </span>
                         </div>
@@ -416,7 +427,7 @@ export default function ProjectsPage() {
                             return (
                               <div
                                 key={cycle.id}
-                                className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-indigo-300"
+                                className="rounded-md border border-zinc-200 bg-white p-3 shadow-2xs transition hover:border-zinc-400"
                               >
                                 <Link
                                   href={`/projects/${project.id}/cycles/${cycle.id}`}
@@ -424,7 +435,7 @@ export default function ProjectsPage() {
                                 >
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     {cycle.qa_key && (
-                                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-900">
                                         {cycle.qa_key}
                                       </span>
                                     )}
@@ -440,26 +451,26 @@ export default function ProjectsPage() {
                                       }
                                     </span>
                                   </div>
-                                  <h3 className="mt-1.5 line-clamp-2 text-xs font-bold text-slate-900 hover:text-indigo-700">
+                                  <h3 className="mt-1.5 line-clamp-2 text-xs font-bold text-zinc-900 hover:text-zinc-900">
                                     {cycle.title}
                                   </h3>
-                                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                                  <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
                                     <span>
                                       통과 {stats.pass}/{stats.effectiveTotal}
                                     </span>
-                                    <span className="font-bold text-indigo-600">
+                                    <span className="font-bold text-zinc-900">
                                       {stats.passRate}%
                                     </span>
                                   </div>
-                                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                                     <div
-                                      className="h-full rounded-full bg-indigo-600"
+                                      className="h-full rounded-full bg-zinc-900"
                                       style={{ width: `${stats.passRate}%` }}
                                     />
                                   </div>
                                 </Link>
-                                <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
-                                  <span className="truncate text-[10px] text-slate-400">
+                                <div className="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-2">
+                                  <span className="truncate text-[10px] text-zinc-400">
                                     {ownerTeam?.name ?? cycle.release_version}
                                   </span>
                                   <select
@@ -469,7 +480,7 @@ export default function ProjectsPage() {
                                         status: e.target.value as CycleStatus,
                                       })
                                     }
-                                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600"
+                                    className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] text-zinc-600"
                                   >
                                     <option value="planned">예정</option>
                                     <option value="in_progress">진행중</option>
@@ -486,9 +497,9 @@ export default function ProjectsPage() {
                   })}
                 </div>
               ) : (
-                <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500">
+                <div className="mt-4 overflow-x-auto rounded-md border border-zinc-200">
+                  <table className="min-w-full divide-y divide-zinc-200 text-left text-xs">
+                    <thead className="bg-zinc-50 text-[11px] font-semibold text-zinc-500">
                       <tr>
                         <th className="w-20 px-3 py-2.5">키</th>
                         <th className="w-28 px-3 py-2.5">단위</th>
@@ -500,7 +511,7 @@ export default function ProjectsPage() {
                         <th className="w-24 px-3 py-2.5 text-right">이동</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
+                    <tbody className="divide-y divide-zinc-100 bg-white">
                       {projectCycles.map((cycle) => {
                         const stats = calculateChecklistStats(
                           checklistItems.filter(
@@ -525,8 +536,8 @@ export default function ProjectsPage() {
                           currentTeam && cycle.team_signoffs?.[currentTeam.id];
 
                         return (
-                          <tr key={cycle.id} className="hover:bg-slate-50/70">
-                            <td className="px-3 py-3 font-bold text-indigo-700">
+                          <tr key={cycle.id} className="hover:bg-zinc-50/70">
+                            <td className="px-3 py-3 font-bold text-zinc-900">
                               {cycle.qa_key || "-"}
                             </td>
                             <td className="px-3 py-3">
@@ -542,11 +553,11 @@ export default function ProjectsPage() {
                             <td className="px-3 py-3">
                               <Link
                                 href={`/projects/${project.id}/cycles/${cycle.id}`}
-                                className="font-bold text-slate-900 hover:text-indigo-700"
+                                className="font-bold text-zinc-900 hover:text-zinc-900"
                               >
                                 {cycle.title}
                               </Link>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
                                 <span>{cycle.release_version}</span>
                                 <span>·</span>
                                 <span>{formatShortDate(cycle.started_at)}</span>
@@ -562,7 +573,7 @@ export default function ProjectsPage() {
                             {isDevAdmin && (
                               <td className="px-3 py-3">
                                 {ownerTeam ? (
-                                  <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                                  <span className="inline-flex items-center gap-1 font-medium text-zinc-700">
                                     <span
                                       className="h-2 w-2 rounded-full"
                                       style={{ backgroundColor: ownerTeam.color }}
@@ -576,18 +587,18 @@ export default function ProjectsPage() {
                             )}
                             <td className="px-3 py-3">
                               <div className="flex items-center gap-2">
-                                <div className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-100">
+                                <div className="h-1.5 w-14 overflow-hidden rounded-full bg-zinc-100">
                                   <div
-                                    className="h-full rounded-full bg-indigo-600"
+                                    className="h-full rounded-full bg-zinc-900"
                                     style={{ width: `${stats.passRate}%` }}
                                   />
                                 </div>
-                                <span className="font-bold text-indigo-600">
+                                <span className="font-bold text-zinc-900">
                                   {stats.passRate}%
                                 </span>
                               </div>
                             </td>
-                            <td className="px-3 py-3 text-slate-600">
+                            <td className="px-3 py-3 text-zinc-600">
                               {cycleIssues}건
                             </td>
                             <td className="px-3 py-3">
@@ -610,7 +621,7 @@ export default function ProjectsPage() {
                               <div className="inline-flex items-center justify-end gap-2">
                                 <Link
                                   href={`/projects/${project.id}/cycles/${cycle.id}`}
-                                  className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                                  className="inline-flex items-center gap-1 font-semibold text-zinc-900 hover:underline"
                                 >
                                   열기
                                   <ArrowRight className="h-3 w-3" />
@@ -626,7 +637,7 @@ export default function ProjectsPage() {
                                       deleteCycle(cycle.id);
                                     }
                                   }}
-                                  className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
                                   title="QA 삭제"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -647,16 +658,26 @@ export default function ProjectsPage() {
 
       {/* 새 웹서비스 프로젝트 모달 */}
       {showProjectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowProjectModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">
+              <h3 className="text-lg font-bold text-zinc-900">
                 {editingProjectId ? "웹서비스 정보 수정" : "새 웹서비스 프로젝트 등록"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowProjectModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                aria-label="닫기"
+                title="닫기 (ESC)"
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -665,7 +686,7 @@ export default function ProjectsPage() {
             <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-zinc-700">
                     프로젝트 키 *
                   </label>
                   <input
@@ -675,14 +696,14 @@ export default function ProjectsPage() {
                     onChange={(e) => setProjKey(e.target.value.toUpperCase())}
                     placeholder="예: PAY"
                     maxLength={10}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm uppercase outline-none focus:border-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500"
                   />
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p className="mt-1 text-[11px] text-zinc-400">
                     이슈 번호 접두사 (PAY-1)
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-zinc-700">
                     웹서비스 이름 *
                   </label>
                   <input
@@ -690,13 +711,13 @@ export default function ProjectsPage() {
                     value={projName}
                     onChange={(e) => setProjName(e.target.value)}
                     placeholder="예: 사내 결제/정산 어드민"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   대표 대상 URL *
                 </label>
                 <input
@@ -705,12 +726,12 @@ export default function ProjectsPage() {
                   value={projUrl}
                   onChange={(e) => setProjUrl(e.target.value)}
                   placeholder="https://staging.yourservice.com"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   서비스 설명
                 </label>
                 <textarea
@@ -718,7 +739,7 @@ export default function ProjectsPage() {
                   value={projDesc}
                   onChange={(e) => setProjDesc(e.target.value)}
                   placeholder="간단한 서비스 설명"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
                 />
               </div>
 
@@ -732,14 +753,14 @@ export default function ProjectsPage() {
                 <button
                   type="button"
                   onClick={() => setShowProjectModal(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
                 >
                   취소
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
                 >
                   {editingProjectId ? "저장" : "등록하기"}
                 </button>
@@ -751,17 +772,27 @@ export default function ProjectsPage() {
 
       {/* 새 QA 사이클 생성 모달 */}
       {cycleTargetProjectId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setCycleTargetProjectId(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                <PlayCircle className="h-5 w-5 text-indigo-600" />
+              <h3 className="flex items-center gap-2 text-lg font-bold text-zinc-900">
+                <PlayCircle className="h-5 w-5 text-zinc-900" />
                 새 QA 이슈 생성
               </h3>
               <button
                 type="button"
                 onClick={() => setCycleTargetProjectId(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                aria-label="닫기"
+                title="닫기 (ESC)"
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -769,17 +800,17 @@ export default function ProjectsPage() {
 
             <form onSubmit={handleCreateCycle} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   QA 이슈 단위 *
                 </label>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setCycleScope("release")}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    className={`rounded-md border px-3 py-2 text-xs font-semibold transition ${
                       cycleScope === "release"
-                        ? "border-violet-500 bg-violet-50 text-violet-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "border-zinc-900 bg-zinc-100 text-zinc-700"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                     }`}
                   >
                     배포 단위 QA (릴리즈)
@@ -787,10 +818,10 @@ export default function ProjectsPage() {
                   <button
                     type="button"
                     onClick={() => setCycleScope("project")}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    className={`rounded-md border px-3 py-2 text-xs font-semibold transition ${
                       cycleScope === "project"
-                        ? "border-sky-500 bg-sky-50 text-sky-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "border-zinc-900 bg-zinc-100 text-zinc-950"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                     }`}
                   >
                     프로젝트 단위 QA (신규/개편)
@@ -800,7 +831,7 @@ export default function ProjectsPage() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-zinc-700">
                     버전 / 마일스톤 *
                   </label>
                   <input
@@ -808,11 +839,11 @@ export default function ProjectsPage() {
                     value={cycleVersion}
                     onChange={(e) => setCycleVersion(e.target.value)}
                     placeholder="v2.5.0"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-zinc-700">
                     QA 이슈 제목 *
                   </label>
                   <input
@@ -820,13 +851,13 @@ export default function ProjectsPage() {
                     value={cycleTitle}
                     onChange={(e) => setCycleTitle(e.target.value)}
                     placeholder="예: v2.5.0 회원가입·온보딩 개편 QA"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-zinc-700">
                   이번 QA 대상 URL (스테이징/프리뷰 등) *
                 </label>
                 <input
@@ -834,13 +865,13 @@ export default function ProjectsPage() {
                   type="url"
                   value={cycleUrl}
                   onChange={(e) => setCycleUrl(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
                 />
               </div>
 
               {isDevAdmin ? (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-zinc-700">
                     표준 체크리스트를 불러올 직군(팀) 선택
                   </label>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -853,8 +884,8 @@ export default function ProjectsPage() {
                           onClick={() => toggleTeam(team.id)}
                           className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                             checked
-                              ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                              : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                              ? "border-zinc-900 bg-zinc-100 text-zinc-900"
+                              : "border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50"
                           }`}
                         >
                           <span
@@ -868,7 +899,7 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5 text-xs text-indigo-800">
+                <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-800">
                   <strong>{currentTeam?.name ?? "소속 팀"}</strong>의 표준
                   체크리스트가 함께 생성됩니다.
                 </div>
@@ -884,14 +915,14 @@ export default function ProjectsPage() {
                 <button
                   type="button"
                   onClick={() => setCycleTargetProjectId(null)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
                 >
                   취소
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
                 >
                   생성
                 </button>

@@ -15,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
+      <body className="min-h-screen bg-[#fafafa] text-zinc-950">
         <QaProvider>
           <AppShell>{children}</AppShell>
         </QaProvider>

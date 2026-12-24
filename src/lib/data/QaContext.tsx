@@ -230,6 +230,21 @@ interface QaContextValue {
   deleteCycle: (cycleId: string) => Promise<void>;
 
   createTemplate: (input: CreateTemplateInput) => Promise<ChecklistTemplate>;
+  updateTemplate: (
+    templateId: string,
+    patch: Partial<
+      Pick<
+        ChecklistTemplate,
+        | "category"
+        | "title"
+        | "description"
+        | "check_method"
+        | "priority"
+        | "is_automatable"
+        | "automation_rule_key"
+      >
+    >
+  ) => Promise<void>;
   deleteTemplate: (templateId: string) => Promise<void>;
 
   addChecklistItems: (items: CreateChecklistItemInput[]) => Promise<QaChecklistItem[]>;
@@ -1219,6 +1234,85 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       return newTpl;
     },
     [mode, persistDemo, store.templates]
+  );
+
+  const updateTemplate = useCallback(
+    async (
+      templateId: string,
+      patch: Partial<
+        Pick<
+          ChecklistTemplate,
+          | "category"
+          | "title"
+          | "description"
+          | "check_method"
+          | "priority"
+          | "is_automatable"
+          | "automation_rule_key"
+        >
+      >
+    ) => {
+      const cleaned = {
+        ...(patch.category !== undefined
+          ? { category: patch.category.trim() || "일반" }
+          : {}),
+        ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
+        ...(patch.description !== undefined
+          ? { description: patch.description.trim() }
+          : {}),
+        ...(patch.check_method !== undefined
+          ? { check_method: patch.check_method.trim() }
+          : {}),
+        ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
+        ...(patch.is_automatable !== undefined
+          ? { is_automatable: patch.is_automatable }
+          : {}),
+        ...(patch.automation_rule_key !== undefined
+          ? { automation_rule_key: patch.automation_rule_key || null }
+          : {}),
+      };
+
+      if (mode === "supabase") {
+        let prevTpl: ChecklistTemplate | undefined;
+        setStore((prev) => {
+          prevTpl = prev.templates.find((t) => t.id === templateId);
+          return {
+            ...prev,
+            templates: prev.templates.map((t) =>
+              t.id === templateId ? { ...t, ...cleaned } : t
+            ),
+          };
+        });
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("checklist_templates")
+            .update(cleaned)
+            .eq("id", templateId);
+          if (error) {
+            if (prevTpl) {
+              const rollback = prevTpl;
+              setStore((prev) => ({
+                ...prev,
+                templates: prev.templates.map((t) =>
+                  t.id === templateId ? rollback : t
+                ),
+              }));
+            }
+            throw error;
+          }
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        templates: prev.templates.map((t) =>
+          t.id === templateId ? { ...t, ...cleaned } : t
+        ),
+      }));
+    },
+    [mode, persistDemo]
   );
 
   const deleteTemplate = useCallback(
@@ -2321,6 +2415,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       updateCycle,
       deleteCycle,
       createTemplate,
+      updateTemplate,
       deleteTemplate,
       addChecklistItems,
       updateChecklistItem,
@@ -2360,6 +2455,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       updateCycle,
       deleteCycle,
       createTemplate,
+      updateTemplate,
       deleteTemplate,
       addChecklistItems,
       updateChecklistItem,

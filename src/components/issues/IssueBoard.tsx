@@ -85,22 +85,22 @@ export function IssueBoard({
   return (
     <div className="space-y-4">
       {/* 필터 & 뷰 전환 툴바 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-zinc-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="티켓 키(SHOP-1) 또는 제목 검색..."
-              className="w-56 rounded-lg border border-slate-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-indigo-500"
+              className="w-56 rounded-lg border border-zinc-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-zinc-900"
             />
           </div>
 
           <select
             value={teamFilter}
             onChange={(e) => setTeamFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700"
+            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700"
           >
             <option value="ALL">전체 담당 팀</option>
             {teams.map((t) => (
@@ -115,7 +115,7 @@ export function IssueBoard({
             onChange={(e) =>
               setSeverityFilter(e.target.value as IssueSeverity | "ALL")
             }
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700"
+            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700"
           >
             <option value="ALL">모든 심각도</option>
             <option value="blocker">Blocker</option>
@@ -124,26 +124,26 @@ export function IssueBoard({
             <option value="minor">Minor</option>
           </select>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600">
             <input
               type="checkbox"
               checked={onlyMine}
               onChange={(e) => setOnlyMine(e.target.checked)}
-              className="rounded border-slate-300"
+              className="rounded border-zinc-300"
             />
             내 담당만
           </label>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <div className="flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("kanban")}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
                 viewMode === "kanban"
-                  ? "bg-white text-indigo-700 shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-zinc-900 shadow-2xs"
+                  : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
               <Kanban className="h-3.5 w-3.5" />
@@ -154,8 +154,8 @@ export function IssueBoard({
               onClick={() => setViewMode("list")}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
                 viewMode === "list"
-                  ? "bg-white text-indigo-700 shadow-2xs"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-zinc-900 shadow-2xs"
+                  : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -204,17 +204,17 @@ export function IssueBoard({
                     updateIssue(droppedId, { status: colStatus });
                   }
                 }}
-                className={`flex min-h-[340px] flex-col rounded-2xl border border-t-4 p-3 transition ${meta.columnClass} ${
+                className={`flex min-h-[340px] flex-col rounded-lg border border-t-4 p-3 transition ${meta.columnClass} ${
                   dragOverStatus === colStatus
-                    ? "border-indigo-400 bg-indigo-50/50"
-                    : "border-slate-200 bg-slate-50/70"
+                    ? "border-zinc-900 bg-zinc-100/80"
+                    : "border-zinc-200 bg-zinc-50/70"
                 }`}
               >
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-xs font-bold text-zinc-800">
                     {meta.label.split(" ")[0]}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-zinc-600 shadow-2xs">
                     {colIssues.length}
                   </span>
                 </div>
@@ -236,12 +236,12 @@ export function IssueBoard({
                           setDragOverStatus(null);
                         }}
                         onClick={() => onSelectIssue(issue)}
-                        className={`cursor-pointer rounded-xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-indigo-300 hover:shadow-sm ${
+                        className={`cursor-pointer rounded-md border border-zinc-200 bg-white p-3 shadow-2xs transition hover:border-zinc-400 hover:shadow-sm ${
                           draggingIssueId === issue.id ? "opacity-50" : ""
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-slate-500">
+                          <span className="text-[11px] font-bold text-zinc-500">
                             {issue.issue_key}
                           </span>
                           <span
@@ -253,7 +253,7 @@ export function IssueBoard({
                           </span>
                         </div>
 
-                        <h4 className="mt-1.5 line-clamp-2 text-xs font-semibold text-slate-900">
+                        <h4 className="mt-1.5 line-clamp-2 text-xs font-semibold text-zinc-900">
                           {issue.title}
                         </h4>
 
@@ -268,7 +268,7 @@ export function IssueBoard({
                                 key={att.id}
                                 type="button"
                                 onClick={() => setQuickPreviewUrl(att.public_url)}
-                                className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50 hover:ring-2 hover:ring-indigo-400"
+                                className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md border border-zinc-200 bg-zinc-50 hover:ring-2 hover:ring-zinc-400"
                                 title="클릭해서 바로 확대 확인"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -281,14 +281,14 @@ export function IssueBoard({
                               </button>
                             ))}
                             {issue.attachments!.length > 3 && (
-                              <span className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-slate-600">
+                              <span className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md bg-zinc-100 text-[10px] font-bold text-zinc-600">
                                 +{issue.attachments!.length - 3}
                               </span>
                             )}
                           </div>
                         )}
 
-                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                        <div className="mt-2.5 flex items-center justify-between text-[11px] text-zinc-500">
                           <span className="inline-flex items-center gap-1">
                             <span
                               className="h-2 w-2 rounded-full"
@@ -299,7 +299,7 @@ export function IssueBoard({
                             {team?.name ?? "기타"}
                           </span>
 
-                          <div className="flex items-center gap-2 text-slate-400">
+                          <div className="flex items-center gap-2 text-zinc-400">
                             {(issue.attachments?.length ?? 0) > 0 && (
                               <span className="inline-flex items-center gap-0.5">
                                 <Paperclip className="h-3 w-3" />
@@ -316,10 +316,10 @@ export function IssueBoard({
                         </div>
 
                         <div
-                          className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2"
+                          className="mt-2.5 flex items-center justify-between border-t border-zinc-100 pt-2"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <span className="truncate text-[10px] text-slate-400">
+                          <span className="truncate text-[10px] text-zinc-400">
                             {issue.assignee_name || "담당자 미지정"}
                           </span>
                           <select
@@ -329,7 +329,7 @@ export function IssueBoard({
                                 status: e.target.value as IssueStatus,
                               })
                             }
-                            className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600"
+                            className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] text-zinc-600"
                           >
                             <option value="open">접수됨</option>
                             <option value="in_progress">수정중</option>
@@ -348,9 +348,9 @@ export function IssueBoard({
         </div>
       ) : (
         /* 테이블 리스트 뷰 */
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500">
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white ">
+          <table className="min-w-full divide-y divide-zinc-200 text-left text-xs">
+            <thead className="bg-zinc-50 text-[11px] font-semibold text-zinc-500">
               <tr>
                 <th className="w-24 px-3 py-3">티켓 키</th>
                 <th className="w-24 px-3 py-3">심각도</th>
@@ -361,12 +361,12 @@ export function IssueBoard({
                 <th className="w-32 px-3 py-3">수정일</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-zinc-100">
               {filteredIssues.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-10 text-center text-slate-400"
+                    className="px-4 py-10 text-center text-zinc-400"
                   >
                     등록된 이슈가 없습니다.
                   </td>
@@ -378,9 +378,9 @@ export function IssueBoard({
                     <tr
                       key={issue.id}
                       onClick={() => onSelectIssue(issue)}
-                      className="cursor-pointer hover:bg-slate-50"
+                      className="cursor-pointer hover:bg-zinc-50"
                     >
-                      <td className="px-3 py-3 font-bold text-slate-600">
+                      <td className="px-3 py-3 font-bold text-zinc-600">
                         {issue.issue_key}
                       </td>
                       <td className="px-3 py-3">
@@ -393,7 +393,7 @@ export function IssueBoard({
                         </span>
                       </td>
                       <td className="px-3 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-slate-700">
+                        <span className="inline-flex items-center gap-1.5 text-zinc-700">
                           <span
                             className="h-2 w-2 rounded-full"
                             style={{ backgroundColor: team?.color ?? "#64748b" }}
@@ -401,7 +401,7 @@ export function IssueBoard({
                           {team?.name ?? "기타"}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-semibold text-slate-900">
+                      <td className="px-3 py-3 font-semibold text-zinc-900">
                         <div className="flex items-center gap-2">
                           {(issue.attachments?.length ?? 0) > 0 && (
                             <button
@@ -412,7 +412,7 @@ export function IssueBoard({
                                   issue.attachments![0].public_url
                                 );
                               }}
-                              className="h-8 w-11 shrink-0 overflow-hidden rounded border border-slate-200 hover:ring-2 hover:ring-indigo-400"
+                              className="h-8 w-11 shrink-0 overflow-hidden rounded border border-zinc-200 hover:ring-2 hover:ring-zinc-400"
                               title="스크린샷 바로 확대 보기"
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -436,10 +436,10 @@ export function IssueBoard({
                           {ISSUE_STATUS_META[issue.status].label.split(" ")[0]}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-slate-600">
+                      <td className="px-3 py-3 text-zinc-600">
                         {issue.assignee_name || "-"}
                       </td>
-                      <td className="px-3 py-3 text-slate-400">
+                      <td className="px-3 py-3 text-zinc-400">
                         {formatDateTime(issue.updated_at)}
                       </td>
                     </tr>
@@ -468,7 +468,7 @@ export function IssueBoard({
           <img
             src={quickPreviewUrl}
             alt="스크린샷 빠른 확대"
-            className="max-h-[88vh] max-w-full rounded-xl shadow-2xl"
+            className="max-h-[88vh] max-w-full rounded-md shadow-2xl"
           />
         </div>
       )}

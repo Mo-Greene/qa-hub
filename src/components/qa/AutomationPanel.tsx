@@ -103,15 +103,15 @@ export function AutomationPanel({
       {/* 실행 패널 */}
       <form
         onSubmit={handleRunScan}
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+        className="rounded-lg border border-zinc-200 bg-white p-5 "
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Bot className="h-5 w-5 text-violet-600" />
+            <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
+              <Bot className="h-5 w-5 text-zinc-700" />
               URL 자동 점검
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-zinc-500">
               HTTP 상태, 보안 헤더, SEO, 이미지 alt, 트래커, 깨진 링크를 확인합니다.
             </p>
           </div>
@@ -119,14 +119,14 @@ export function AutomationPanel({
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Globe className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+            <Globe className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
             <input
               required
               type="url"
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://staging.yourservice.com"
-              className="w-full rounded-xl border border-slate-200 py-2 pr-3 pl-9 text-sm outline-none focus:border-violet-500"
+              className="w-full rounded-md border border-zinc-200 py-2 pr-3 pl-9 text-sm outline-none focus:border-zinc-900"
             />
           </div>
 
@@ -135,7 +135,7 @@ export function AutomationPanel({
             onChange={(e) =>
               setEngine(e.target.value as "light" | "playwright")
             }
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-violet-500"
+            className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 outline-none focus:border-zinc-900"
           >
             <option value="light">기본 점검 (빠름)</option>
             <option value="playwright">브라우저 점검 (Playwright)</option>
@@ -144,7 +144,7 @@ export function AutomationPanel({
           <button
             type="submit"
             disabled={running}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-violet-700 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-zinc-900 px-5 py-2 text-xs font-semibold text-white  hover:bg-zinc-800 disabled:opacity-60"
           >
             {running ? (
               <>
@@ -161,7 +161,7 @@ export function AutomationPanel({
         </div>
 
         {errorMsg && (
-          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+          <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
             {errorMsg}
           </div>
         )}
@@ -170,11 +170,11 @@ export function AutomationPanel({
       {/* 결과 리포트 */}
       {activeRun ? (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="rounded-lg border border-zinc-200 bg-white p-5 ">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-100 pb-4">
               <div className="flex items-center gap-4">
                 <div
-                  className={`flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2 ${
+                  className={`flex h-16 w-16 flex-col items-center justify-center rounded-lg border-2 ${
                     activeRun.score >= 85
                       ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                       : activeRun.score >= 60
@@ -190,16 +190,16 @@ export function AutomationPanel({
 
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-zinc-900">
                       {activeRun.target_url}
                     </span>
-                    <span className="rounded bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+                    <span className="rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700">
                       {activeRun.engine === "playwright"
                         ? "Playwright 심층"
                         : "고속 웹 스캐너"}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
                     <span>
                       HTTP {activeRun.summary.http_status ?? "-"} ·{" "}
                       {activeRun.summary.response_time_ms ?? "-"}ms
@@ -221,7 +221,7 @@ export function AutomationPanel({
               <button
                 type="button"
                 onClick={handleApplyToChecklist}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
               >
                 <ClipboardCheck className="h-4 w-4" />
                 체크리스트에 자동 반영
@@ -229,13 +229,13 @@ export function AutomationPanel({
             </div>
 
             {activeRun.summary.engine_note && (
-              <div className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+              <div className="mt-3 rounded-md bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-600">
                 {activeRun.summary.engine_note}
               </div>
             )}
 
             {applyNotice && (
-              <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs font-medium text-indigo-800">
+              <div className="mt-3 rounded-md border border-zinc-200 bg-zinc-100 px-3.5 py-2.5 text-xs font-medium text-zinc-800">
                 {applyNotice}
               </div>
             )}
@@ -247,12 +247,12 @@ export function AutomationPanel({
                 return (
                   <div
                     key={`${finding.rule_key}-${idx}`}
-                    className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 ${
+                    className={`flex flex-wrap items-start justify-between gap-3 rounded-md border p-3.5 ${
                       finding.status === "fail"
                         ? "border-rose-200 bg-rose-50/40"
                         : finding.status === "warn"
                         ? "border-amber-200 bg-amber-50/30"
-                        : "border-slate-200 bg-white"
+                        : "border-zinc-200 bg-white"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -266,18 +266,18 @@ export function AutomationPanel({
 
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">
+                          <span className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 ring-1 ring-zinc-200">
                             {team?.name ?? finding.team_code}
                           </span>
-                          <span className="text-xs font-bold text-slate-900">
+                          <span className="text-xs font-bold text-zinc-900">
                             {finding.title}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-600">
+                        <p className="mt-1 text-xs text-zinc-600">
                           {finding.detail}
                         </p>
                         {finding.recommendation && (
-                          <p className="mt-1 text-[11px] font-medium text-indigo-700">
+                          <p className="mt-1 text-[11px] font-medium text-zinc-900">
                             권장 조치: {finding.recommendation}
                           </p>
                         )}
@@ -303,24 +303,24 @@ export function AutomationPanel({
 
             {/* Playwright 반응형 캡처 스크린샷 */}
             {activeRun.screenshots.length > 0 && (
-              <div className="mt-5 border-t border-slate-100 pt-4">
-                <h3 className="text-xs font-bold text-slate-800">
+              <div className="mt-5 border-t border-zinc-100 pt-4">
+                <h3 className="text-xs font-bold text-zinc-800">
                   Playwright 자동 반응형 캡처
                 </h3>
                 <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                   {activeRun.screenshots.map((shot, idx) => (
                     <div
                       key={`${shot.viewport}-${idx}`}
-                      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                      className="overflow-hidden rounded-md border border-zinc-200 bg-zinc-50"
                     >
-                      <div className="border-b border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      <div className="border-b border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700">
                         {shot.label}
                       </div>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={shot.data_url}
                         alt={shot.label}
-                        className="max-h-72 w-full object-contain bg-slate-100"
+                        className="max-h-72 w-full object-contain bg-zinc-100"
                       />
                     </div>
                   ))}
@@ -331,8 +331,8 @@ export function AutomationPanel({
 
           {/* 이전 실행 이력 */}
           {cycleRuns.length > 1 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-bold text-slate-700">
+            <div className="rounded-lg border border-zinc-200 bg-white p-4">
+              <div className="text-xs font-bold text-zinc-700">
                 이전 자동화 진단 이력 ({cycleRuns.length}회)
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -343,8 +343,8 @@ export function AutomationPanel({
                     onClick={() => setSelectedRunId(run.id)}
                     className={`rounded-lg border px-3 py-1.5 text-xs transition ${
                       run.id === activeRun.id
-                        ? "border-violet-500 bg-violet-50 font-semibold text-violet-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "border-zinc-900 bg-zinc-100 font-semibold text-zinc-700"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                     }`}
                   >
                     {formatDateTime(run.created_at)} · {run.score}점 (
@@ -356,7 +356,7 @@ export function AutomationPanel({
           )}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+        <div className="rounded-lg border border-dashed border-zinc-200 bg-white p-10 text-center text-xs text-zinc-500">
           실행 이력이 없습니다.
         </div>
       )}

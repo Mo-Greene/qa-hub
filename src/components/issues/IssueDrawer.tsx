@@ -6,7 +6,7 @@ import {
   ChevronRight,
   ImagePlus,
   Send,
-  Sparkles,
+  Wand2,
   Trash2,
   X,
   ZoomIn,
@@ -162,6 +162,16 @@ export function IssueDrawer({
         name: a.file_name,
         meta: a.uploaded_by,
       }));
+
+  // ESC 키로 드로어 닫기 (라이트박스가 열려 있을 때는 라이트박스가 우선 처리)
+  useEffect(() => {
+    if (!open || lightboxIndex !== null) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [lightboxIndex, onClose, open]);
 
   // 키보드(ESC, 좌/우 화살표)로 스크린샷 빠르게 넘기기
   useEffect(() => {
@@ -395,17 +405,24 @@ export function IssueDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isNew ? "버그 / 결함 티켓 등록" : "이슈 상세 및 수정"}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex justify-end bg-zinc-900/40 backdrop-blur-xs"
       onPaste={handlePaste}
     >
-      <div className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+      >
         {/* 헤더 */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-200 px-6 py-4">
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700">
               {liveIssue ? liveIssue.issue_key : "새 이슈"}
             </span>
-            <h3 className="text-base font-bold text-slate-900">
+            <h3 className="text-base font-bold text-zinc-900">
               {isNew ? "버그 / 결함 티켓 등록" : "이슈 상세 및 수정"}
             </h3>
           </div>
@@ -419,8 +436,9 @@ export function IssueDrawer({
                     onClose();
                   }
                 }}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
                 title="이슈 삭제"
+                aria-label="이슈 삭제"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -428,30 +446,33 @@ export function IssueDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+              aria-label="닫기"
+              title="닫기 (ESC)"
+              className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        {/* 본문 스크롤 */}
+        {/* 본문 스크롤 + 하단 고정 푸터 분리 (댓글 영역 겹침 방지) */}
         <form
           onSubmit={handleSave}
-          className="flex-1 space-y-5 overflow-y-auto px-6 py-5"
+          className="flex min-h-0 flex-1 flex-col"
         >
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {/* AI 버그 리포트 구조화 도우미 */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
+          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3.5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-                <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+              <span className="flex items-center gap-1.5 text-xs font-bold text-zinc-900">
+                <Wand2 className="h-3.5 w-3.5 text-zinc-700" />
                 메모 자동 정리
               </span>
               <button
                 type="button"
                 onClick={handleAiStructure}
                 disabled={aiLoading}
-                className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
               >
                 {aiLoading ? "정리 중..." : "자동 정리"}
               </button>
@@ -461,10 +482,10 @@ export function IssueDrawer({
               value={rawAiMemo}
               onChange={(e) => setRawAiMemo(e.target.value)}
               placeholder="버그 메모나 에러 로그를 붙여넣으면 제목·재현 경로·심각도를 채워줍니다."
-              className="mt-2 w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+              className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900"
             />
             {aiNotice && (
-              <p className="mt-1.5 text-[11px] font-medium text-indigo-700">
+              <p className="mt-1.5 text-[11px] font-medium text-zinc-900">
                 {aiNotice}
               </p>
             )}
@@ -473,13 +494,13 @@ export function IssueDrawer({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {isNew && (
               <div className="col-span-2 sm:col-span-1">
-                <label className="block text-[11px] font-semibold text-slate-600">
+                <label className="block text-[11px] font-semibold text-zinc-600">
                   프로젝트
                 </label>
                 <select
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
                 >
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -491,13 +512,13 @@ export function IssueDrawer({
             )}
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 담당 팀
               </label>
               <select
                 value={teamId}
                 onChange={(e) => setTeamId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
               >
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -508,13 +529,13 @@ export function IssueDrawer({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 심각도
               </label>
               <select
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as IssueSeverity)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
               >
                 <option value="blocker">Blocker (배포 불가)</option>
                 <option value="critical">Critical (치명적)</option>
@@ -524,13 +545,13 @@ export function IssueDrawer({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 상태
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as IssueStatus)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
               >
                 <option value="open">접수됨 (Open)</option>
                 <option value="in_progress">수정중 (In Progress)</option>
@@ -541,20 +562,20 @@ export function IssueDrawer({
             </div>
 
             <div className={isNew ? "col-span-2 sm:col-span-4" : ""}>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 담당자
               </label>
               <input
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}
                 placeholder="예: 박서준 (개발팀)"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-xs font-semibold text-zinc-700">
               이슈 제목 *
             </label>
             <input
@@ -562,13 +583,13 @@ export function IssueDrawer({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="이슈 제목을 입력하세요"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium outline-none focus:border-indigo-500"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium outline-none focus:border-zinc-900"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-xs font-semibold text-zinc-700">
                 상세 설명
               </label>
             </div>
@@ -578,12 +599,12 @@ export function IssueDrawer({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="문제 내용을 입력하세요. (이미지 Ctrl+V 붙여넣기 가능)"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-xs font-semibold text-zinc-700">
               재현 경로 (Steps to Reproduce)
             </label>
             <textarea
@@ -592,7 +613,7 @@ export function IssueDrawer({
               value={steps}
               onChange={(e) => setSteps(e.target.value)}
               placeholder="1. 접속 경로&#10;2. 클릭/입력 동작&#10;3. 오류 발생 확인"
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs outline-none focus:border-indigo-500"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono text-xs outline-none focus:border-zinc-900"
             />
           </div>
 
@@ -605,7 +626,7 @@ export function IssueDrawer({
                 rows={2}
                 value={expected}
                 onChange={(e) => setExpected(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
               />
             </div>
             <div>
@@ -617,44 +638,44 @@ export function IssueDrawer({
                 rows={2}
                 value={actual}
                 onChange={(e) => setActual(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
               />
             </div>
           </div>
 
           {/* 발생 환경 */}
-          <div className="grid grid-cols-1 gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 rounded-md bg-zinc-50 p-3 sm:grid-cols-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 발생 URL
               </label>
               <input
                 value={envUrl}
                 onChange={(e) => setEnvUrl(e.target.value)}
                 placeholder="https://..."
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 브라우저 / OS
               </label>
               <input
                 value={envBrowser}
                 onChange={(e) => setEnvBrowser(e.target.value)}
                 placeholder="Chrome 134 / macOS"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600">
+              <label className="block text-[11px] font-semibold text-zinc-600">
                 뷰포트
               </label>
               <input
                 value={envViewport}
                 onChange={(e) => setEnvViewport(e.target.value)}
                 placeholder="390x844 또는 1440x900"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
               />
             </div>
           </div>
@@ -671,23 +692,23 @@ export function IssueDrawer({
               setDragActive(false);
               await ingestImageFiles(Array.from(e.dataTransfer.files));
             }}
-            className={`space-y-3 rounded-xl border-2 border-dashed p-3.5 transition ${
+            className={`space-y-3 rounded-md border-2 border-dashed p-3.5 transition ${
               dragActive
-                ? "border-indigo-500 bg-indigo-50/70"
-                : "border-slate-200 bg-slate-50/50"
+                ? "border-zinc-900 bg-zinc-100/70"
+                : "border-zinc-200 bg-zinc-50/50"
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-zinc-800">
                   스크린샷 ({galleryImages.length}장)
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-zinc-500">
                   이미지 붙여넣기(Ctrl+V) 또는 드래그&드롭으로 첨부할 수
                   있습니다.
                 </p>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs hover:bg-indigo-50">
+              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 shadow-2xs hover:bg-zinc-100">
                 <ImagePlus className="h-3.5 w-3.5" />
                 파일 선택
                 <input
@@ -711,7 +732,7 @@ export function IssueDrawer({
                 {galleryImages.map((img, idx) => (
                   <div
                     key={img.id}
-                    className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs"
+                    className="group relative overflow-hidden rounded-md border border-zinc-200 bg-white shadow-2xs"
                   >
                     <button
                       type="button"
@@ -728,14 +749,14 @@ export function IssueDrawer({
                         loading="lazy"
                         className="h-28 w-full object-cover transition group-hover:scale-105"
                       />
-                      <span className="absolute top-1.5 left-1.5 rounded bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="absolute top-1.5 left-1.5 rounded bg-zinc-900/75 px-1.5 py-0.5 text-[10px] font-bold text-white">
                         #{idx + 1}
                       </span>
-                      <span className="absolute right-1.5 bottom-1.5 rounded-full bg-slate-900/70 p-1 text-white opacity-0 transition group-hover:opacity-100">
+                      <span className="absolute right-1.5 bottom-1.5 rounded-full bg-zinc-900/70 p-1 text-white opacity-0 transition group-hover:opacity-100">
                         <ZoomIn className="h-3.5 w-3.5" />
                       </span>
                     </button>
-                    <div className="flex items-center justify-between px-2 py-1 text-[10px] text-slate-600">
+                    <div className="flex items-center justify-between px-2 py-1 text-[10px] text-zinc-600">
                       <span className="truncate">
                         {img.name}
                         {img.meta ? ` · ${img.meta}` : ""}
@@ -771,21 +792,21 @@ export function IssueDrawer({
             );
             if (issueHistory.length === 0) return null;
             return (
-              <div className="space-y-2 border-t border-slate-200 pt-4">
-                <div className="text-xs font-bold text-slate-800">
+              <div className="space-y-2 border-t border-zinc-200 pt-4">
+                <div className="text-xs font-bold text-zinc-800">
                   상태 변경 이력 ({issueHistory.length})
                 </div>
                 <div className="space-y-1.5">
                   {issueHistory.slice(0, 6).map((log) => (
                     <div
                       key={log.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px]"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-1.5 text-[11px]"
                     >
-                      <span className="text-slate-700">
+                      <span className="text-zinc-700">
                         {log.before_value ? `${log.before_value} → ` : ""}
                         <strong>{log.after_value || log.action}</strong>
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-zinc-400">
                         {log.actor_name} · {formatDateTime(log.created_at)}
                       </span>
                     </div>
@@ -797,25 +818,25 @@ export function IssueDrawer({
 
           {/* 댓글 영역 (기존 이슈) */}
           {!isNew && (
-            <div className="space-y-3 border-t border-slate-200 pt-4">
-              <div className="text-xs font-bold text-slate-800">
+            <div className="space-y-3 border-t border-zinc-200 pt-4">
+              <div className="text-xs font-bold text-zinc-800">
                 팀원 코멘트 ({liveIssue.comments?.length ?? 0})
               </div>
               <div className="space-y-2">
                 {(liveIssue.comments ?? []).map((cmt) => (
                   <div
                     key={cmt.id}
-                    className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs"
+                    className="rounded-md border border-zinc-100 bg-zinc-50 p-3 text-xs"
                   >
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-zinc-800">
                         {cmt.author_name}
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-zinc-400">
                         {formatDateTime(cmt.created_at)}
                       </span>
                     </div>
-                    <p className="mt-1 whitespace-pre-wrap text-slate-700">
+                    <p className="mt-1 whitespace-pre-wrap text-zinc-700">
                       {cmt.content}
                     </p>
                   </div>
@@ -833,12 +854,12 @@ export function IssueDrawer({
                     }
                   }}
                   placeholder="댓글 입력..."
-                  className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                  className="flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
                 />
                 <button
                   type="button"
                   onClick={handleAddComment}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-900"
+                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-900"
                 >
                   <Send className="h-3.5 w-3.5" />
                   등록
@@ -848,24 +869,25 @@ export function IssueDrawer({
           )}
 
           {saveError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+            <div className="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
               {saveError}
             </div>
           )}
+          </div>
 
-          {/* 하단 저장 버튼 */}
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white pt-4">
+          {/* 하단 고정 저장 버튼 (스크롤 영역 바깥) */}
+          <div className="flex shrink-0 justify-end gap-2 border-t border-zinc-200 bg-white px-6 py-3.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-zinc-200 px-4 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              className="rounded-lg bg-zinc-900 px-5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
             >
               {saving ? "저장 중..." : isNew ? "등록" : "저장"}
             </button>
@@ -935,7 +957,7 @@ export function IssueDrawer({
               src={galleryImages[lightboxIndex].url}
               alt={galleryImages[lightboxIndex].name}
               onClick={() => setLightboxZoom((z) => !z)}
-              className={`cursor-zoom-in rounded-xl shadow-2xl ${
+              className={`cursor-zoom-in rounded-md shadow-2xl ${
                 lightboxZoom
                   ? "max-w-none cursor-zoom-out"
                   : "max-h-[80vh] max-w-full object-contain"

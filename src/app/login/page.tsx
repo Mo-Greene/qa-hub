@@ -4,8 +4,7 @@ import React, { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  ShieldCheck,
-  Sparkles,
+  Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -75,24 +74,26 @@ function LoginContent() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-200">
-            <ShieldCheck className="h-6 w-6" />
+    <div className="flex min-h-screen items-center justify-center bg-[#fafafa] p-4">
+      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-zinc-900 text-white">
+            <Check className="h-4 w-4 stroke-[2.75]" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">QA Hub</h1>
-            <p className="text-xs text-slate-500">사내 QA 관리</p>
+            <h1 className="text-base font-bold tracking-tight text-zinc-950">
+              QA Hub
+            </h1>
+            <p className="text-[11px] text-zinc-500">사내 QA 관리</p>
           </div>
         </div>
 
-        <p className="mt-5 text-sm leading-relaxed text-slate-600">
-          웹서비스 QA, 결함 관리, 전사이트 장애일지를 관리합니다.
+        <p className="mt-4 text-xs leading-relaxed text-zinc-500">
+          웹서비스 QA, 결함 관리, 전사이트 장애일지를 한곳에서 관리합니다.
         </p>
 
         {(urlError || errorMsg) && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          <div className="mt-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
               {urlError === "domain_not_allowed"
@@ -109,10 +110,10 @@ function LoginContent() {
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading || !supabaseReady}
-            className={`flex w-full items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+            className={`flex w-full items-center justify-center gap-2 rounded-md px-4 py-2.5 text-xs font-semibold transition ${
               supabaseReady
-                ? "bg-slate-900 text-white hover:bg-slate-800"
-                : "cursor-not-allowed bg-slate-100 text-slate-400"
+                ? "bg-zinc-900 text-white hover:bg-zinc-800"
+                : "cursor-not-allowed border border-zinc-200 bg-zinc-50 text-zinc-400"
             }`}
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -129,7 +130,7 @@ function LoginContent() {
           </button>
 
           {!supabaseReady && (
-            <p className="text-center text-[11px] text-slate-500">
+            <p className="text-center text-[11px] text-zinc-400">
               Supabase 설정 후 Google 로그인을 사용할 수 있습니다.
             </p>
           )}
@@ -138,21 +139,21 @@ function LoginContent() {
             <>
               <div className="relative py-2">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200" />
+                  <div className="w-full border-t border-zinc-200" />
                 </div>
-                <div className="relative flex justify-center text-xs">
-                  <span className="bg-white px-2 text-slate-400">또는</span>
+                <div className="relative flex justify-center text-[11px]">
+                  <span className="bg-white px-2 text-zinc-400">또는</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-600">
+                <label className="block text-xs font-medium text-zinc-600">
                   소속 팀 선택
                 </label>
                 <select
                   value={selectedPersonaId}
                   onChange={(e) => setSelectedPersonaId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
+                  className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-800 outline-none focus:border-zinc-900"
                 >
                   {DEMO_PERSONAS.map((persona) => (
                     <option key={persona.id} value={persona.id}>
@@ -163,9 +164,8 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={handleDemoEnter}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                  className="flex w-full items-center justify-center rounded-md bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
                 >
-                  <Sparkles className="h-4 w-4" />
                   로컬 모드로 시작
                 </button>
               </div>

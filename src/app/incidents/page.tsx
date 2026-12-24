@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
   Globe,
@@ -75,6 +77,7 @@ export default function IncidentsPage() {
 
   // "SUMMARY" = 전체 요약 + 전사이트 로그, 그 외 = 특정 플랫폼 ID 탭
   const [selectedTab, setSelectedTab] = useState<string>("SUMMARY");
+  const [summaryExpanded, setSummaryExpanded] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<IncidentStatus | "ALL">("ALL");
   const [detectionFilter, setDetectionFilter] = useState<
@@ -113,6 +116,17 @@ export default function IncidentsPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!logModalOpen && !showPlatformModal) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (logModalOpen) setLogModalOpen(false);
+      else if (showPlatformModal) setShowPlatformModal(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [logModalOpen, showPlatformModal]);
 
   const platformMap = useMemo(
     () => new Map(incidentPlatforms.map((p) => [p.id, p])),
@@ -251,6 +265,11 @@ export default function IncidentsPage() {
   ]);
 
   const openNewLogModal = (defaultPlatformId?: string) => {
+    if (incidentPlatforms.length === 0) {
+      setPlatformError("장애 일지를 기록하려면 먼저 대상 플랫폼을 1개 이상 추가해 주세요.");
+      setShowPlatformModal(true);
+      return;
+    }
     setEditingLog(null);
     setFormError(null);
     const nowStr = nowLocalInputValue();
@@ -430,7 +449,7 @@ export default function IncidentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900">
               <Siren className="h-6 w-6 text-rose-600" />
               전사이트 장애일지
             </h1>
@@ -439,7 +458,7 @@ export default function IncidentsPage() {
               전 팀원 공용 열람·기록
             </span>
           </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-zinc-500">
             플랫폼별 장애 발생 및 조치 이력을 기록합니다.
           </p>
         </div>
@@ -449,7 +468,7 @@ export default function IncidentsPage() {
             type="button"
             onClick={handleExportCsv}
             disabled={filteredLogs.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             CSV 내보내기
@@ -460,9 +479,9 @@ export default function IncidentsPage() {
               setPlatformError(null);
               setShowPlatformModal(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
           >
-            <Globe className="h-3.5 w-3.5 text-indigo-600" />
+            <Globe className="h-3.5 w-3.5 text-zinc-900" />
             플랫폼 추가
           </button>
           <button
@@ -477,14 +496,14 @@ export default function IncidentsPage() {
       </div>
 
       {/* 플랫폼 탭 바 */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-200 pb-3">
         <button
           type="button"
           onClick={() => setSelectedTab("SUMMARY")}
-          className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+          className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
             selectedTab === "SUMMARY"
-              ? "border-slate-900 bg-slate-900 text-white"
-              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              ? "border-zinc-900 bg-zinc-900 text-white"
+              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
           }`}
         >
           전체 요약 ({totals.total})
@@ -494,14 +513,14 @@ export default function IncidentsPage() {
             key={platform.id}
             type="button"
             onClick={() => setSelectedTab(platform.id)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
               selectedTab === platform.id
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                ? "border-zinc-900 bg-zinc-100 text-zinc-900"
+                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
             }`}
           >
             {platform.name}
-            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+            <span className="rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600">
               {total}
             </span>
             {openCount > 0 && (
@@ -511,31 +530,49 @@ export default function IncidentsPage() {
         ))}
       </div>
 
-      {/* 요약 탭: 플랫폼 장애 현황 자동 집계표 */}
+      {/* 요약 탭: 플랫폼 장애 현황 자동 집계표 (접기/펼치기 지원) */}
       {selectedTab === "SUMMARY" && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <section className="rounded-lg border border-zinc-200 bg-white p-4 ">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-sm font-bold text-zinc-900">
                 플랫폼 장애 현황 요약
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <span className="hidden text-[11px] text-zinc-400 sm:inline">
                 외부 확인 비율 = 외부(기관) ÷ (외부 + 내부)
-              </p>
+              </span>
             </div>
-            <div className="flex items-center gap-3 text-xs tabular-nums">
+            <div className="flex items-center gap-2 text-xs tabular-nums">
               <span className="rounded-lg bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">
                 미처리 {totals.openCount}건
               </span>
               <span className="rounded-lg bg-amber-50 px-2.5 py-1 font-semibold text-amber-700">
                 재발방지 미완료 {totals.pendingPrevention}건
               </span>
+              <button
+                type="button"
+                onClick={() => setSummaryExpanded((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
+              >
+                {summaryExpanded ? (
+                  <>
+                    요약 접기
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </>
+                ) : (
+                  <>
+                    요약 펼치기
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs tabular-nums">
-              <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600">
+          {summaryExpanded && (
+          <div className="mt-3 overflow-x-auto rounded-md border border-zinc-200">
+            <table className="min-w-full divide-y divide-zinc-200 text-left text-xs tabular-nums">
+              <thead className="bg-zinc-50 text-[11px] font-semibold text-zinc-600">
                 <tr>
                   <th className="px-3 py-2.5">플랫폼</th>
                   <th className="px-3 py-2.5 text-right">전체 건수</th>
@@ -548,14 +585,14 @@ export default function IncidentsPage() {
                   <th className="px-3 py-2.5">최근 발생일시</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-zinc-100 bg-white">
                 {summaryRows.map((row) => (
                   <tr
                     key={row.platform.id}
                     onClick={() => setSelectedTab(row.platform.id)}
-                    className="cursor-pointer transition hover:bg-slate-50"
+                    className="cursor-pointer transition hover:bg-zinc-50"
                   >
-                    <td className="px-3 py-2.5 font-semibold text-slate-900">
+                    <td className="px-3 py-2.5 font-semibold text-zinc-900">
                       <div className="flex items-center gap-2">
                         <span>{row.platform.name}</span>
                         {row.platform.service_url && (
@@ -564,7 +601,7 @@ export default function IncidentsPage() {
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="text-slate-400 hover:text-indigo-600"
+                            className="text-zinc-400 hover:text-zinc-900"
                             title={row.platform.service_url}
                           >
                             <ExternalLink className="h-3 w-3" />
@@ -572,16 +609,16 @@ export default function IncidentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right font-semibold text-slate-800">
+                    <td className="px-3 py-2.5 text-right font-semibold text-zinc-800">
                       {row.total}
                     </td>
                     <td className="px-3 py-2.5 text-right text-rose-700">
                       {row.externalCount}
                     </td>
-                    <td className="px-3 py-2.5 text-right text-indigo-700">
+                    <td className="px-3 py-2.5 text-right text-zinc-900">
                       {row.internalCount}
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-600">
+                    <td className="px-3 py-2.5 text-right text-zinc-600">
                       {row.externalRatio !== null ? `${row.externalRatio}%` : "-"}
                     </td>
                     <td className="px-3 py-2.5 text-right">
@@ -589,13 +626,13 @@ export default function IncidentsPage() {
                         className={
                           row.openCount > 0
                             ? "font-bold text-rose-600"
-                            : "text-slate-500"
+                            : "text-zinc-500"
                         }
                       >
                         {row.openCount}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-700">
+                    <td className="px-3 py-2.5 text-right text-zinc-700">
                       {row.totalDowntime}
                     </td>
                     <td className="px-3 py-2.5 text-right">
@@ -603,24 +640,24 @@ export default function IncidentsPage() {
                         className={
                           row.pendingPrevention > 0
                             ? "font-semibold text-amber-700"
-                            : "text-slate-500"
+                            : "text-zinc-500"
                         }
                       >
                         {row.pendingPrevention}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-slate-500">
+                    <td className="px-3 py-2.5 text-zinc-500">
                       {row.latestOccurred ? formatIncidentTime(row.latestOccurred) : "-"}
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-slate-50 font-bold text-slate-900">
+                <tr className="bg-zinc-50 font-bold text-zinc-900">
                   <td className="px-3 py-2.5">합계</td>
                   <td className="px-3 py-2.5 text-right">{totals.total}</td>
                   <td className="px-3 py-2.5 text-right text-rose-700">
                     {totals.externalCount}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-indigo-700">
+                  <td className="px-3 py-2.5 text-right text-zinc-900">
                     {totals.internalCount}
                   </td>
                   <td className="px-3 py-2.5 text-right">
@@ -633,7 +670,7 @@ export default function IncidentsPage() {
                   <td className="px-3 py-2.5 text-right text-amber-700">
                     {totals.pendingPrevention}
                   </td>
-                  <td className="px-3 py-2.5 text-slate-500">
+                  <td className="px-3 py-2.5 text-zinc-500">
                     {totals.latestOccurred
                       ? formatIncidentTime(totals.latestOccurred)
                       : "-"}
@@ -642,14 +679,15 @@ export default function IncidentsPage() {
               </tbody>
             </table>
           </div>
+          )}
         </section>
       )}
 
       {/* 개별 플랫폼 탭 헤더 */}
       {activePlatform && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-5 py-3.5 ">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-zinc-900">
               {activePlatform.name} 장애 일지
             </h2>
             {activePlatform.service_url && (
@@ -657,7 +695,7 @@ export default function IncidentsPage() {
                 href={toSafeHttpUrl(activePlatform.service_url)}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-900 hover:underline"
               >
                 <Globe className="h-3.5 w-3.5" />
                 {activePlatform.service_url}
@@ -677,15 +715,15 @@ export default function IncidentsPage() {
       )}
 
       {/* 필터 툴바 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-zinc-400" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="대상 서비스, 장애내용, 원인, 조치자 검색..."
-              className="w-64 rounded-lg border border-slate-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-indigo-500"
+              className="w-64 rounded-lg border border-zinc-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-zinc-900"
             />
           </div>
 
@@ -694,7 +732,7 @@ export default function IncidentsPage() {
             onChange={(e) =>
               setStatusFilter(e.target.value as IncidentStatus | "ALL")
             }
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700"
+            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700"
           >
             <option value="ALL">모든 상태</option>
             <option value="received">접수</option>
@@ -708,55 +746,54 @@ export default function IncidentsPage() {
             onChange={(e) =>
               setDetectionFilter(e.target.value as IncidentDetectionType | "ALL")
             }
-            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700"
+            className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700"
           >
             <option value="ALL">전체 확인구분</option>
             <option value="external">외부(기관)</option>
             <option value="internal">내부</option>
           </select>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600">
             <input
               type="checkbox"
               checked={onlyPendingPrevention}
               onChange={(e) => setOnlyPendingPrevention(e.target.checked)}
-              className="rounded border-slate-300"
+              className="rounded border-zinc-300"
             />
             재발방지 미완료만
           </label>
         </div>
 
-        <span className="text-xs text-slate-500">
-          총 <strong className="text-slate-800">{filteredLogs.length}</strong>건
+        <span className="text-xs text-zinc-500">
+          총 <strong className="text-zinc-800">{filteredLogs.length}</strong>건
         </span>
       </div>
 
-      {/* 장애 로그 시트형 테이블 */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <table className="min-w-[1280px] divide-y divide-slate-200 text-left text-xs">
-          <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500">
+      {/* 장애 로그 시트형 테이블 (1280px 노트북 기준 가로 스크롤 최소화) */}
+      <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white ">
+        <table className="min-w-[960px] w-full divide-y divide-zinc-200 text-left text-xs">
+          <thead className="bg-zinc-50 text-[11px] font-semibold text-zinc-500">
             <tr>
-              <th className="w-12 px-3 py-3">No</th>
+              <th className="w-10 whitespace-nowrap px-2.5 py-3">No</th>
               {selectedTab === "SUMMARY" && (
-                <th className="w-36 px-3 py-3">플랫폼</th>
+                <th className="w-28 whitespace-nowrap px-2.5 py-3">플랫폼</th>
               )}
-              <th className="w-36 px-3 py-3">발생 / 확인일시</th>
-              <th className="w-28 px-3 py-3">확인구분 · 경로</th>
-              <th className="w-32 px-3 py-3">대상 시스템</th>
-              <th className="min-w-[220px] px-3 py-3">장애내용 / 원인</th>
-              <th className="min-w-[200px] px-3 py-3">조치내용 / 조치자</th>
-              <th className="w-24 px-3 py-3 text-right">장애시간</th>
-              <th className="w-24 px-3 py-3">상태</th>
-              <th className="min-w-[190px] px-3 py-3">재발방지 조치 / 이행</th>
-              <th className="w-16 px-3 py-3 text-right">관리</th>
+              <th className="w-32 whitespace-nowrap px-2.5 py-3">발생일시</th>
+              <th className="w-24 whitespace-nowrap px-2.5 py-3">확인·경로</th>
+              <th className="min-w-[210px] px-2.5 py-3">대상 / 장애내용·원인</th>
+              <th className="min-w-[160px] px-2.5 py-3">조치내용 / 조치자</th>
+              <th className="w-20 whitespace-nowrap px-2.5 py-3 text-right">장애시간</th>
+              <th className="w-24 whitespace-nowrap px-2.5 py-3">상태</th>
+              <th className="w-36 whitespace-nowrap px-2.5 py-3">재발방지</th>
+              <th className="w-12 whitespace-nowrap px-2.5 py-3 text-right">관리</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-zinc-100">
             {filteredLogs.length === 0 ? (
               <tr>
                 <td
-                  colSpan={selectedTab === "SUMMARY" ? 11 : 10}
-                  className="px-4 py-12 text-center text-xs text-slate-400"
+                  colSpan={selectedTab === "SUMMARY" ? 10 : 9}
+                  className="px-4 py-12 text-center text-xs text-zinc-400"
                 >
                   기록된 장애 일지가 없습니다.
                 </td>
@@ -776,88 +813,88 @@ export default function IncidentsPage() {
                   <tr
                     key={log.id}
                     onClick={() => openEditLogModal(log)}
-                    className="cursor-pointer transition hover:bg-slate-50/80"
+                    className="cursor-pointer transition hover:bg-zinc-50/80"
                   >
-                    <td className="px-3 py-3 align-top font-bold text-slate-400">
+                    <td className="px-2.5 py-3 align-top font-bold text-zinc-400">
                       {filteredLogs.length - idx}
                     </td>
                     {selectedTab === "SUMMARY" && (
-                      <td className="px-3 py-3 align-top font-semibold text-slate-800">
+                      <td className="px-2.5 py-3 align-top font-semibold text-zinc-800">
                         {platform?.name ?? "-"}
                       </td>
                     )}
-                    <td className="px-3 py-3 align-top tabular-nums">
-                      <div className="font-semibold text-slate-800">
+                    <td className="px-2.5 py-3 align-top tabular-nums whitespace-nowrap">
+                      <div className="font-semibold text-zinc-800">
                         {formatIncidentTime(log.occurred_at)}
                       </div>
                       {log.detected_at && (
-                        <div className="mt-0.5 text-[11px] text-slate-400">
-                          확인 {formatIncidentTime(log.detected_at)}
+                        <div className="mt-0.5 text-[10px] text-zinc-400">
+                          확인 {formatIncidentTime(log.detected_at).slice(5)}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-3 align-top">
+                    <td className="px-2.5 py-3 align-top">
                       <span
-                        className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold ${detectionMeta.badgeClass}`}
+                        className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${detectionMeta.badgeClass}`}
                       >
                         {detectionMeta.label}
                       </span>
                       {log.detection_channel && (
-                        <div className="mt-1 text-[11px] text-slate-500">
+                        <div className="mt-1 text-[11px] text-zinc-500">
                           {log.detection_channel}
                         </div>
                       )}
-                      {log.detector_name && (
-                        <div className="text-[10px] text-slate-400">
-                          {log.detector_name}
-                        </div>
+                    </td>
+                    <td className="px-2.5 py-3 align-top">
+                      {log.target_system && (
+                        <span className="mb-1 inline-block rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700">
+                          {log.target_system}
+                        </span>
                       )}
-                    </td>
-                    <td className="px-3 py-3 align-top font-medium text-slate-800">
-                      {log.target_system || "-"}
-                    </td>
-                    <td className="px-3 py-3 align-top">
-                      <div className="font-semibold text-slate-900">
+                      <div className="font-semibold text-zinc-900">
                         {log.symptom}
                       </div>
                       {log.root_cause && (
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        <p className="mt-0.5 text-[11px] text-zinc-500">
                           원인: {log.root_cause}
                         </p>
                       )}
-                      {log.notes && (
-                        <p className="mt-0.5 text-[10px] text-slate-400">
-                          비고: {log.notes}
-                        </p>
-                      )}
                     </td>
-                    <td className="px-3 py-3 align-top">
-                      <div className="text-slate-700">
+                    <td className="px-2.5 py-3 align-top">
+                      <div className="text-zinc-700">
                         {log.resolution_action || "-"}
                       </div>
                       {(log.resolver_name || log.resolved_at) && (
-                        <div className="mt-1 text-[11px] text-slate-400">
+                        <div className="mt-1 text-[10px] text-zinc-400">
                           {log.resolver_name || "담당 미지정"}
                           {log.resolved_at
-                            ? ` · 완료 ${formatIncidentTime(log.resolved_at)}`
+                            ? ` · ${formatIncidentTime(log.resolved_at).slice(5)}`
                             : ""}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right align-top font-bold tabular-nums text-slate-800">
+                    <td className="px-2.5 py-3 text-right align-top font-bold tabular-nums whitespace-nowrap text-zinc-800">
                       {downtime !== null ? `${downtime}분` : "-"}
                     </td>
                     <td
-                      className="px-3 py-3 align-top"
+                      className="px-2.5 py-3 align-top"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <select
+                        aria-label="장애 처리 상태"
                         value={log.status}
-                        onChange={(e) =>
-                          updateIncidentLog(log.id, {
-                            status: e.target.value as IncidentStatus,
-                          })
-                        }
+                        onChange={(e) => {
+                          const nextStatus = e.target.value as IncidentStatus;
+                          const patch: Partial<IncidentLog> = {
+                            status: nextStatus,
+                          };
+                          if (nextStatus === "resolved" && !log.resolved_at) {
+                            patch.resolved_at = formatIncidentTime(
+                              nowLocalInputValue()
+                            );
+                          }
+                          updateIncidentLog(log.id, patch);
+                        }}
                         className={`rounded-lg border px-2 py-1 text-[11px] font-semibold outline-none ${statusMeta.badgeClass}`}
                       >
                         <option value="received">접수</option>
@@ -866,32 +903,27 @@ export default function IncidentsPage() {
                         <option value="monitoring">모니터링</option>
                       </select>
                     </td>
-                    <td className="px-3 py-3 align-top">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <td className="px-2.5 py-3 align-top">
+                      <div className="flex flex-wrap items-center gap-1">
                         <span
-                          className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${prevMeta.badgeClass}`}
+                          className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${prevMeta.badgeClass}`}
                         >
                           {prevMeta.label}
                         </span>
                         {log.prevention_due_date && (
-                          <span className="text-[10px] text-slate-400">
-                            ~{log.prevention_due_date}
+                          <span className="text-[10px] text-zinc-400">
+                            ~{log.prevention_due_date.slice(5)}
                           </span>
                         )}
                       </div>
                       {log.prevention_action && (
-                        <p className="mt-1 text-[11px] text-slate-600">
+                        <p className="mt-1 line-clamp-2 text-[11px] text-zinc-600">
                           {log.prevention_action}
                         </p>
                       )}
-                      {log.prevention_owner && (
-                        <div className="mt-0.5 text-[10px] text-slate-400">
-                          담당: {log.prevention_owner}
-                        </div>
-                      )}
                     </td>
                     <td
-                      className="px-3 py-3 text-right align-top"
+                      className="px-2.5 py-3 text-right align-top"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button
@@ -901,7 +933,7 @@ export default function IncidentsPage() {
                             deleteIncidentLog(log.id);
                           }
                         }}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
                         title="기록 삭제"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -917,12 +949,20 @@ export default function IncidentsPage() {
 
       {/* 장애 일지 등록 / 수정 모달 */}
       {logModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLogModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/45 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4">
               <div className="flex items-center gap-2">
                 <Siren className="h-5 w-5 text-rose-600" />
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-zinc-900">
                   {editingLog ? "장애 일지 수정" : "새 장애 일지 기록"}
                 </h3>
                 {previewDowntime !== null && (
@@ -934,7 +974,9 @@ export default function IncidentsPage() {
               <button
                 type="button"
                 onClick={() => setLogModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                aria-label="닫기"
+                title="닫기 (ESC)"
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -947,7 +989,7 @@ export default function IncidentsPage() {
               {/* 기본 정보 */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     플랫폼 *
                   </label>
                   <select
@@ -956,7 +998,7 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, platform_id: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-2 outline-none focus:border-zinc-900"
                   >
                     {incidentPlatforms.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -967,7 +1009,7 @@ export default function IncidentsPage() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     대상 시스템/서비스
                   </label>
                   <input
@@ -976,12 +1018,12 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, target_system: e.target.value }))
                     }
                     placeholder="예: 민원포털 로그인, 지도 API"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     상태
                   </label>
                   <select
@@ -992,7 +1034,7 @@ export default function IncidentsPage() {
                         status: e.target.value as IncidentStatus,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-2 outline-none focus:border-zinc-900"
                   >
                     <option value="received">접수</option>
                     <option value="in_progress">처리중</option>
@@ -1003,9 +1045,9 @@ export default function IncidentsPage() {
               </div>
 
               {/* 시간 및 발견 정보 */}
-              <div className="grid grid-cols-1 gap-3 rounded-xl bg-slate-50 p-3.5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 rounded-md bg-zinc-50 p-3.5 sm:grid-cols-3">
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     발생일시 *
                   </label>
                   <input
@@ -1015,11 +1057,11 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, occurred_at: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     확인일시
                   </label>
                   <input
@@ -1028,11 +1070,11 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, detected_at: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     조치완료일시
                   </label>
                   <input
@@ -1041,12 +1083,12 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, resolved_at: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     확인구분
                   </label>
                   <select
@@ -1057,7 +1099,7 @@ export default function IncidentsPage() {
                         detection_type: e.target.value as IncidentDetectionType,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                   >
                     <option value="external">외부(기관)</option>
                     <option value="internal">내부</option>
@@ -1065,7 +1107,7 @@ export default function IncidentsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     발견경로
                   </label>
                   <select
@@ -1077,7 +1119,7 @@ export default function IncidentsPage() {
                           .value as IncidentDetectionChannel,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                   >
                     <option value="">선택</option>
                     {DETECTION_CHANNELS.map((ch) => (
@@ -1088,7 +1130,7 @@ export default function IncidentsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     발견자
                   </label>
                   <input
@@ -1097,14 +1139,14 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, detector_name: e.target.value }))
                     }
                     placeholder="예: 기관 담당자 이OO"
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                   />
                 </div>
               </div>
 
               {/* 장애 내용 · 원인 · 조치 */}
               <div>
-                <label className="block font-semibold text-slate-700">
+                <label className="block font-semibold text-zinc-700">
                   장애내용 *
                 </label>
                 <textarea
@@ -1115,13 +1157,13 @@ export default function IncidentsPage() {
                     setForm((prev) => ({ ...prev, symptom: e.target.value }))
                   }
                   placeholder="예: 로그인 시 504 Gateway Timeout 발생"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     원인
                   </label>
                   <textarea
@@ -1131,11 +1173,11 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, root_cause: e.target.value }))
                     }
                     placeholder="예: 인증 서버 DB 커넥션 풀 고갈"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     조치내용
                   </label>
                   <textarea
@@ -1148,14 +1190,14 @@ export default function IncidentsPage() {
                       }))
                     }
                     placeholder="예: 커넥션 풀 상향(50→200) 후 WAS 재기동"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     조치자
                   </label>
                   <input
@@ -1164,11 +1206,11 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, resolver_name: e.target.value }))
                     }
                     placeholder="예: 김철수"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700">
+                  <label className="block font-semibold text-zinc-700">
                     비고
                   </label>
                   <input
@@ -1177,14 +1219,14 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, notes: e.target.value }))
                     }
                     placeholder="추가 공유 사항"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                   />
                 </div>
               </div>
 
               {/* 재발방지 조치 */}
-              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                <div className="font-bold text-slate-800">재발방지 조치</div>
+              <div className="space-y-3 rounded-md border border-zinc-200 bg-zinc-50/70 p-3.5">
+                <div className="font-bold text-zinc-800">재발방지 조치</div>
                 <input
                   value={form.prevention_action}
                   onChange={(e) =>
@@ -1194,11 +1236,11 @@ export default function IncidentsPage() {
                     }))
                   }
                   placeholder="예: 커넥션 풀 사용률 80% 알람 추가"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 outline-none focus:border-zinc-900"
                 />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="block font-semibold text-slate-600">
+                    <label className="block font-semibold text-zinc-600">
                       재발방지 담당자
                     </label>
                     <input
@@ -1209,11 +1251,11 @@ export default function IncidentsPage() {
                           prevention_owner: e.target.value,
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                      className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-600">
+                    <label className="block font-semibold text-zinc-600">
                       완료기한
                     </label>
                     <input
@@ -1225,11 +1267,11 @@ export default function IncidentsPage() {
                           prevention_due_date: e.target.value,
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                      className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-600">
+                    <label className="block font-semibold text-zinc-600">
                       이행여부
                     </label>
                     <select
@@ -1240,7 +1282,7 @@ export default function IncidentsPage() {
                           prevention_status: e.target.value as PreventionStatus,
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 outline-none focus:border-indigo-500"
+                      className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
                     >
                       <option value="not_started">미착수</option>
                       <option value="in_progress">진행중</option>
@@ -1256,11 +1298,11 @@ export default function IncidentsPage() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="flex justify-end gap-2 border-t border-zinc-100 pt-3">
                 <button
                   type="button"
                   onClick={() => setLogModalOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-zinc-200 px-4 py-2 font-semibold text-zinc-600 hover:bg-zinc-50"
                 >
                   취소
                 </button>
@@ -1283,23 +1325,33 @@ export default function IncidentsPage() {
 
       {/* 플랫폼 추가 모달 */}
       {showPlatformModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowPlatformModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-zinc-900">
                 장애일지 대상 플랫폼 추가
               </h3>
               <button
                 type="button"
                 onClick={() => setShowPlatformModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                aria-label="닫기"
+                title="닫기 (ESC)"
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCreatePlatform} className="mt-4 space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700">
+                <label className="block font-semibold text-zinc-700">
                   플랫폼명 *
                 </label>
                 <input
@@ -1307,11 +1359,11 @@ export default function IncidentsPage() {
                   value={newPlatformName}
                   onChange={(e) => setNewPlatformName(e.target.value)}
                   placeholder="예: 부산시 스마트시티 플랫폼"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700">
+                <label className="block font-semibold text-zinc-700">
                   서비스 URL
                 </label>
                 <input
@@ -1319,7 +1371,7 @@ export default function IncidentsPage() {
                   value={newPlatformUrl}
                   onChange={(e) => setNewPlatformUrl(e.target.value)}
                   placeholder="https://..."
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
                 />
               </div>
               {platformError && (
@@ -1331,13 +1383,13 @@ export default function IncidentsPage() {
                 <button
                   type="button"
                   onClick={() => setShowPlatformModal(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-zinc-200 px-4 py-2 font-semibold text-zinc-600 hover:bg-zinc-50"
                 >
                   취소
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-lg bg-zinc-900 px-4 py-2 font-semibold text-white hover:bg-zinc-800"
                 >
                   추가하기
                 </button>
