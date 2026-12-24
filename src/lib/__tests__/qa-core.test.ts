@@ -69,10 +69,13 @@ describe("자동화 QA 스캐너 분석 로직", () => {
 
 describe("사내 Google 로그인 도메인 검증 및 통계 계산", () => {
   it("허용 도메인이 설정되면 해당 회사 이메일만 통과시킨다", () => {
-    expect(isEmailDomainAllowed("kim@mycompany.co.kr", "mycompany.co.kr")).toBe(
+    expect(isEmailDomainAllowed("kim@whitescan.com", "whitescan.com")).toBe(
       true
     );
-    expect(isEmailDomainAllowed("kim@gmail.com", "mycompany.co.kr")).toBe(
+    expect(isEmailDomainAllowed("KIM@WHITESCAN.COM", "@whitescan.com")).toBe(
+      true
+    );
+    expect(isEmailDomainAllowed("kim@gmail.com", "whitescan.com")).toBe(
       false
     );
     expect(isEmailDomainAllowed("anyone@gmail.com", null)).toBe(true);

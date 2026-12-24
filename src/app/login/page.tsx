@@ -8,7 +8,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  getPublicAllowedEmailDomain,
+  isDemoModeEnabled,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
 import { DEMO_PERSONAS, useQa } from "@/lib/data/QaContext";
 
 function LoginContent() {
@@ -23,6 +27,7 @@ function LoginContent() {
 
   const supabaseReady = isSupabaseConfigured();
   const demoAllowed = isDemoModeEnabled();
+  const allowedDomain = getPublicAllowedEmailDomain();
   const urlError = searchParams.get("error");
   const restrictedDomain = searchParams.get("domain");
 
@@ -48,7 +53,8 @@ function LoginContent() {
         redirectTo,
         queryParams: {
           access_type: "offline",
-          prompt: "consent",
+          prompt: "select_account",
+          ...(allowedDomain ? { hd: allowedDomain } : {}),
         },
       },
     });
@@ -117,6 +123,8 @@ function LoginContent() {
             </svg>
             {loading
               ? "Google 계정 연결 중..."
+              : allowedDomain
+              ? `@${allowedDomain} Google 계정으로 로그인`
               : "사내 Google 계정으로 로그인"}
           </button>
 

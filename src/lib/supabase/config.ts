@@ -16,8 +16,19 @@ export function isDemoModeEnabled(): boolean {
   return process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE === "true";
 }
 
+export function getPublicAllowedEmailDomain(): string | null {
+  const domain = process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN?.trim().toLowerCase();
+  if (!domain) return null;
+  return domain.replace(/^@/, "");
+}
+
 export function getAllowedEmailDomain(): string | null {
-  const domain = process.env.ALLOWED_EMAIL_DOMAIN?.trim().toLowerCase();
+  const domain = (
+    process.env.ALLOWED_EMAIL_DOMAIN ||
+    process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN
+  )
+    ?.trim()
+    .toLowerCase();
   if (!domain) return null;
   return domain.replace(/^@/, "");
 }

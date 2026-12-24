@@ -34,6 +34,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [onboardingTeamCode, setOnboardingTeamCode] = useState("");
+  const [savingTeam, setSavingTeam] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -58,6 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     teams,
     currentTeam,
     isDevAdmin,
+    needsTeamSelection,
     setDemoPersona,
     updateMyTeam,
     signOut,
@@ -388,6 +391,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
+
+      {/* Supabase 최초 로그인 시 소속 팀 선택 모달 */}
+      {needsTeamSelection && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 className="text-base font-bold text-slate-900">소속 팀 선택</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {user.full_name} ({user.email}) 계정의 소속 팀을 선택해 주세요.
+              선택 후 상단에서 언제든 변경할 수 있습니다.
+            </p>
+            <div className="mt-4 space-y-2">
+              {teams.map((t) => {
+                const selected =
+                  (onboardingTeamCode || teams[0]?.code) === t.code;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setOnboardingTeamCode(t.code)}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+                      selected
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-800"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 font-semibold">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: t.color }}
+                      />
+                      {t.name}
+                    </span>
+                    <span className="text-[11px] text-slate-400">{t.code}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              disabled={savingTeam}
+              onClick={async () => {
+                const code = onboardingTeamCode || teams[0]?.code;
+                if (!code) return;
+                setSavingTeam(true);
+                try {
+                  await updateMyTeam(code);
+                } finally {
+                  setSavingTeam(false);
+                }
+              }}
+              className="mt-5 w-full rounded-xl bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {savingTeam ? "저장 중..." : "선택 완료"}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

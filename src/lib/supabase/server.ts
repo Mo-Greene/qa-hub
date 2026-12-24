@@ -1,6 +1,11 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { isDemoModeEnabled, isSupabaseConfigured } from "./config";
+import {
+  getAllowedEmailDomain,
+  isDemoModeEnabled,
+  isEmailDomainAllowed,
+  isSupabaseConfigured,
+} from "./config";
 
 export async function createServerSupabaseClient() {
   if (!isSupabaseConfigured()) {
@@ -57,5 +62,11 @@ export async function isApiRequestAuthorized(): Promise<boolean> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return Boolean(user);
+  if (!user) return false;
+
+  const allowedDomain = getAllowedEmailDomain();
+  if (allowedDomain) {
+    return Boolean(user.email && isEmailDomainAllowed(user.email, allowedDomain));
+  }
+  return true;
 }

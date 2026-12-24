@@ -193,6 +193,7 @@ interface QaContextValue {
   user: UserProfile;
   currentTeam: Team | null;
   isDevAdmin: boolean;
+  needsTeamSelection: boolean;
   setDemoPersona: (persona: UserProfile) => void;
   updateMyTeam: (teamCode: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -356,6 +357,8 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
   );
 
   const isDevAdmin = currentTeam?.code === "DEV";
+  const needsTeamSelection =
+    mode === "supabase" && !loading && !user.team_code && store.teams.length > 0;
 
   // 저장된 데모 담당자 복원
   useEffect(() => {
@@ -506,7 +509,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
               "사내 사용자",
             avatar_url:
               (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
-            team_code: "DEV",
+            team_code: null,
             role: "member",
           }
         );
@@ -553,10 +556,16 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       if (mode === "supabase") {
         const supabase = createClient();
         if (supabase) {
-          const { error } = await supabase
-            .from("profiles")
-            .update({ team_code: teamCode })
-            .eq("id", user.id);
+          const { error } = await supabase.from("profiles").upsert(
+            {
+              id: user.id,
+              email: user.email,
+              full_name: user.full_name,
+              avatar_url: user.avatar_url ?? null,
+              team_code: teamCode,
+            },
+            { onConflict: "id" }
+          );
           if (error) {
             setUser((prev) => ({ ...prev, team_code: prevTeamCode }));
             throw error;
@@ -564,7 +573,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [mode, user.id, user.team_code]
+    [mode, user.avatar_url, user.email, user.full_name, user.id, user.team_code]
   );
 
   const signOut = useCallback(async () => {
@@ -2289,6 +2298,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       user,
       currentTeam,
       isDevAdmin,
+      needsTeamSelection,
       setDemoPersona,
       updateMyTeam,
       signOut,
@@ -2336,6 +2346,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       user,
       currentTeam,
       isDevAdmin,
+      needsTeamSelection,
       setDemoPersona,
       updateMyTeam,
       signOut,
