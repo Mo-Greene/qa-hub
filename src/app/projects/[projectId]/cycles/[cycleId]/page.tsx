@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -71,6 +71,7 @@ function CycleWorkspaceContent() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
   const [issuePrefill, setIssuePrefill] = useState<IssuePrefill | null>(null);
+  const handledQueryIssueRef = useRef<string | null>(null);
 
   const cycleItems = useMemo(
     () => checklistItems.filter((i) => i.cycle_id === params.cycleId),
@@ -94,12 +95,12 @@ function CycleWorkspaceContent() {
 
   useEffect(() => {
     const issueId = searchParams.get("issue");
-    if (issueId) {
-      const found = cycleIssues.find((i) => i.id === issueId);
-      if (found) {
-        setSelectedIssue(found);
-        setDrawerOpen(true);
-      }
+    if (!issueId || handledQueryIssueRef.current === issueId) return;
+    const found = cycleIssues.find((i) => i.id === issueId);
+    if (found) {
+      handledQueryIssueRef.current = issueId;
+      setSelectedIssue(found);
+      setDrawerOpen(true);
     }
   }, [cycleIssues, searchParams]);
 

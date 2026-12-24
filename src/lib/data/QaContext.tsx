@@ -719,13 +719,17 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      if (store.projects.some((p) => p.key === newProject.key)) {
+        throw new Error(`이미 사용 중인 프로젝트 키(${newProject.key})입니다.`);
+      }
+
       persistDemo((prev) => ({
         ...prev,
         projects: [newProject, ...prev.projects],
       }));
       return newProject;
     },
-    [mode, persistDemo, user.id]
+    [mode, persistDemo, store.projects, user.id]
   );
 
   const updateProject = useCallback(
@@ -2060,9 +2064,14 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const trimmedName = input.name.trim();
+      if (store.incidentPlatforms.some((p) => p.name === trimmedName)) {
+        throw new Error(`이미 등록된 플랫폼(${trimmedName})입니다.`);
+      }
+
       const created: IncidentPlatform = {
         id: generateId(),
-        name: input.name.trim(),
+        name: trimmedName,
         service_url: input.service_url?.trim() ?? "",
         sort_order: nextSort,
         created_at: now,
@@ -2073,7 +2082,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       }));
       return created;
     },
-    [mode, persistDemo, store.incidentPlatforms.length]
+    [mode, persistDemo, store.incidentPlatforms]
   );
 
   const createIncidentLog = useCallback(

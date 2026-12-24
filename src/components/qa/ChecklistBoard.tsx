@@ -111,6 +111,7 @@ export function ChecklistBoard({
         q &&
         !item.title.toLowerCase().includes(q) &&
         !item.category.toLowerCase().includes(q) &&
+        !item.description.toLowerCase().includes(q) &&
         !item.evidence_note.toLowerCase().includes(q)
       ) {
         return false;
@@ -506,6 +507,11 @@ export function ChecklistBoard({
                       <input
                         key={`assignee-${item.id}-${item.assignee_name}`}
                         defaultValue={item.assignee_name}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                            e.currentTarget.blur();
+                          }
+                        }}
                         onBlur={(e) => {
                           if (e.target.value !== item.assignee_name) {
                             updateChecklistItem(item.id, {
@@ -522,6 +528,11 @@ export function ChecklistBoard({
                       <input
                         key={`note-${item.id}-${item.evidence_note}`}
                         defaultValue={item.evidence_note}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                            e.currentTarget.blur();
+                          }
+                        }}
                         onBlur={(e) => {
                           if (e.target.value !== item.evidence_note) {
                             updateChecklistItem(item.id, {

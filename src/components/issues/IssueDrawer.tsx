@@ -324,10 +324,14 @@ export function IssueDrawer({
           },
         });
         for (const img of pendingImages) {
-          await addIssueAttachment(created.id, img.file, {
-            skipCompress: true,
-            previewUrl: img.previewUrl,
-          });
+          try {
+            await addIssueAttachment(created.id, img.file, {
+              skipCompress: true,
+              previewUrl: img.previewUrl,
+            });
+          } catch {
+            // 이슈는 이미 생성되었으므로 일부 첨부 실패로 중복 생성되지 않도록 중단하지 않음
+          }
         }
         onClose();
       } else {
@@ -822,6 +826,12 @@ export function IssueDrawer({
                 <input
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      handleAddComment();
+                    }
+                  }}
                   placeholder="댓글 입력..."
                   className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
                 />
