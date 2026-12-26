@@ -92,7 +92,7 @@ export function IssueBoard({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="티켓 키(SHOP-1) 또는 제목 검색..."
+              placeholder="티켓 키(SEOUL-1) 또는 제목 검색..."
               className="w-56 rounded-lg border border-zinc-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-zinc-900"
             />
           </div>
@@ -166,10 +166,10 @@ export function IssueBoard({
           <button
             type="button"
             onClick={onOpenNewIssue}
-            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+            className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
           >
             <Plus className="h-3.5 w-3.5" />
-            버그/이슈 등록
+            QA 티켓 등록
           </button>
         </div>
       </div>

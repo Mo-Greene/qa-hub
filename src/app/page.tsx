@@ -191,7 +191,7 @@ export default function DashboardPage() {
           }`}
         >
           {activeTab === "cycles" && (
-            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-700" />
           )}
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
@@ -213,7 +213,7 @@ export default function DashboardPage() {
             <span className="truncate">웹서비스 {projects.length}개</span>
             <span
               className={`shrink-0 whitespace-nowrap font-medium ${
-                activeTab === "cycles" ? "text-zinc-950" : "text-zinc-400"
+                activeTab === "cycles" ? "text-blue-700" : "text-zinc-400"
               }`}
             >
               {activeTab === "cycles" ? "선택됨" : "보기 →"}
@@ -231,7 +231,7 @@ export default function DashboardPage() {
           }`}
         >
           {activeTab === "checklists" && (
-            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-700" />
           )}
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
@@ -252,13 +252,13 @@ export default function DashboardPage() {
           <div className="mt-2 flex items-center gap-2">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-zinc-100">
               <div
-                className="h-full bg-zinc-900 transition-all"
+                className="h-full bg-blue-700 transition-all"
                 style={{ width: `${overallStats.passRate}%` }}
               />
             </div>
             <span
               className={`shrink-0 whitespace-nowrap text-[11px] font-medium ${
-                activeTab === "checklists" ? "text-zinc-950" : "text-zinc-400"
+                activeTab === "checklists" ? "text-blue-700" : "text-zinc-400"
               }`}
             >
               {activeTab === "checklists" ? "선택됨" : "상세 →"}
@@ -276,7 +276,7 @@ export default function DashboardPage() {
           }`}
         >
           {activeTab === "issues" && (
-            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-700" />
           )}
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>
@@ -300,7 +300,7 @@ export default function DashboardPage() {
             <span className="truncate">누적 결함 {teamIssues.length}건</span>
             <span
               className={`shrink-0 whitespace-nowrap font-medium ${
-                activeTab === "issues" ? "text-zinc-950" : "text-zinc-400"
+                activeTab === "issues" ? "text-blue-700" : "text-zinc-400"
               }`}
             >
               {activeTab === "issues" ? "선택됨" : "보기 →"}
@@ -318,7 +318,7 @@ export default function DashboardPage() {
           }`}
         >
           {activeTab === "automation" && (
-            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-zinc-900" />
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-700" />
           )}
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>자동화 점검</span>
@@ -338,7 +338,7 @@ export default function DashboardPage() {
             <span className="truncate">URL 자동 점검</span>
             <span
               className={`shrink-0 whitespace-nowrap font-medium ${
-                activeTab === "automation" ? "text-zinc-950" : "text-zinc-400"
+                activeTab === "automation" ? "text-blue-700" : "text-zinc-400"
               }`}
             >
               {activeTab === "automation" ? "선택됨" : "이력 →"}

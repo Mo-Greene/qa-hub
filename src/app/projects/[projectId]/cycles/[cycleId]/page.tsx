@@ -210,7 +210,7 @@ function CycleWorkspaceContent() {
               </Link>
               <span className="text-zinc-300">/</span>
               {cycle.qa_key && (
-                <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                <span className="rounded bg-blue-700 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                   {cycle.qa_key}
                 </span>
               )}
@@ -240,7 +240,7 @@ function CycleWorkspaceContent() {
                 href={toSafeHttpUrl(cycle.target_url)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-zinc-700 hover:text-zinc-950 hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 hover:underline"
               >
                 {cycle.target_url}
                 <ExternalLink className="h-3 w-3" />
@@ -343,7 +343,7 @@ function CycleWorkspaceContent() {
               onClick={() => setActiveTab("checklist")}
               className={`-mb-px inline-flex items-center gap-1.5 border-b-2 py-2.5 text-xs font-semibold transition ${
                 activeTab === "checklist"
-                  ? "border-zinc-900 text-zinc-950"
+                  ? "border-blue-700 text-blue-700"
                   : "border-transparent text-zinc-500 hover:text-zinc-900"
               }`}
             >
@@ -363,7 +363,7 @@ function CycleWorkspaceContent() {
               onClick={() => setActiveTab("issues")}
               className={`-mb-px inline-flex items-center gap-1.5 border-b-2 py-2.5 text-xs font-semibold transition ${
                 activeTab === "issues"
-                  ? "border-zinc-900 text-zinc-950"
+                  ? "border-blue-700 text-blue-700"
                   : "border-transparent text-zinc-500 hover:text-zinc-900"
               }`}
             >

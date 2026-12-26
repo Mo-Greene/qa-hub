@@ -7,11 +7,11 @@ import {
   Download,
   ExternalLink,
   Globe,
+  Pencil,
   Plus,
   Search,
   Siren,
   Trash2,
-  Users,
   X,
 } from "lucide-react";
 import { useQa, type CreateIncidentLogInput } from "@/lib/data/QaContext";
@@ -27,7 +27,6 @@ import type {
   IncidentDetectionType,
   IncidentLog,
   IncidentStatus,
-  PreventionStatus,
 } from "@/types/qa";
 
 const DETECTION_CHANNELS: IncidentDetectionChannel[] = [
@@ -70,6 +69,8 @@ export default function IncidentsPage() {
     incidentPlatforms,
     incidentLogs,
     createIncidentPlatform,
+    updateIncidentPlatform,
+    deleteIncidentPlatform,
     createIncidentLog,
     updateIncidentLog,
     deleteIncidentLog,
@@ -83,12 +84,14 @@ export default function IncidentsPage() {
   const [detectionFilter, setDetectionFilter] = useState<
     IncidentDetectionType | "ALL"
   >("ALL");
-  const [onlyPendingPrevention, setOnlyPendingPrevention] = useState(false);
 
-  // 플랫폼 추가 모달
+  // 플랫폼 관리 모달 (추가·수정·삭제)
   const [showPlatformModal, setShowPlatformModal] = useState(false);
   const [newPlatformName, setNewPlatformName] = useState("");
   const [newPlatformUrl, setNewPlatformUrl] = useState("https://");
+  const [editingPlatformId, setEditingPlatformId] = useState<string | null>(null);
+  const [editPlatformName, setEditPlatformName] = useState("");
+  const [editPlatformUrl, setEditPlatformUrl] = useState("");
   const [platformError, setPlatformError] = useState<string | null>(null);
 
   // 장애 로그 등록/수정 모달
@@ -152,14 +155,6 @@ export default function IncidentsPage() {
       const openCount = logs.filter(
         (l) => l.status === "received" || l.status === "in_progress"
       ).length;
-      const totalDowntime = logs.reduce(
-        (sum, l) =>
-          sum + (calculateDowntimeMinutes(l.occurred_at, l.resolved_at) ?? 0),
-        0
-      );
-      const pendingPrevention = logs.filter(
-        (l) => l.prevention_status !== "completed"
-      ).length;
       const latestOccurred =
         logs
           .map((l) => l.occurred_at)
@@ -174,8 +169,6 @@ export default function IncidentsPage() {
         internalCount,
         externalRatio,
         openCount,
-        totalDowntime,
-        pendingPrevention,
         latestOccurred,
       };
     });
@@ -189,11 +182,6 @@ export default function IncidentsPage() {
     const externalRatio =
       typedTotal > 0 ? Math.round((externalCount / typedTotal) * 100) : null;
     const openCount = summaryRows.reduce((s, r) => s + r.openCount, 0);
-    const totalDowntime = summaryRows.reduce((s, r) => s + r.totalDowntime, 0);
-    const pendingPrevention = summaryRows.reduce(
-      (s, r) => s + r.pendingPrevention,
-      0
-    );
     const latestOccurred =
       summaryRows
         .map((r) => r.latestOccurred)
@@ -207,8 +195,6 @@ export default function IncidentsPage() {
       internalCount,
       externalRatio,
       openCount,
-      totalDowntime,
-      pendingPrevention,
       latestOccurred,
     };
   }, [summaryRows]);
@@ -225,9 +211,6 @@ export default function IncidentsPage() {
           detectionFilter !== "ALL" &&
           log.detection_type !== detectionFilter
         ) {
-          return false;
-        }
-        if (onlyPendingPrevention && log.prevention_status === "completed") {
           return false;
         }
         if (q) {
@@ -257,7 +240,6 @@ export default function IncidentsPage() {
   }, [
     detectionFilter,
     incidentLogs,
-    onlyPendingPrevention,
     platformMap,
     search,
     selectedTab,
@@ -360,19 +342,56 @@ export default function IncidentsPage() {
     if (!newPlatformName.trim()) return;
     setPlatformError(null);
     try {
-      const created = await createIncidentPlatform({
+      await createIncidentPlatform({
         name: newPlatformName,
         service_url: newPlatformUrl === "https://" ? "" : newPlatformUrl,
       });
-      setShowPlatformModal(false);
       setNewPlatformName("");
       setNewPlatformUrl("https://");
-      setSelectedTab(created.id);
     } catch (err) {
       setPlatformError(
         err instanceof Error
           ? err.message
           : "플랫폼 추가 중 오류가 발생했습니다. 이름 중복을 확인해 주세요."
+      );
+    }
+  };
+
+  const handleSavePlatformEdit = async (platformId: string) => {
+    if (!editPlatformName.trim()) return;
+    setPlatformError(null);
+    try {
+      await updateIncidentPlatform(platformId, {
+        name: editPlatformName,
+        service_url: editPlatformUrl === "https://" ? "" : editPlatformUrl,
+      });
+      setEditingPlatformId(null);
+    } catch (err) {
+      setPlatformError(
+        err instanceof Error
+          ? err.message
+          : "플랫폼 수정 중 오류가 발생했습니다."
+      );
+    }
+  };
+
+  const handleDeletePlatform = async (platformId: string, name: string) => {
+    const count = incidentLogs.filter((l) => l.platform_id === platformId).length;
+    const message =
+      count > 0
+        ? `'${name}' 플랫폼과 연결된 장애 기록 ${count}건이 함께 삭제됩니다. 계속할까요?`
+        : `'${name}' 플랫폼을 삭제할까요?`;
+    if (!window.confirm(message)) return;
+    setPlatformError(null);
+    try {
+      await deleteIncidentPlatform(platformId);
+      if (selectedTab === platformId) setSelectedTab("SUMMARY");
+      if (editingPlatformId === platformId) setEditingPlatformId(null);
+    } catch (err) {
+      setPlatformError(
+        err instanceof Error
+          ? err.message
+          : "플랫폼 삭제 중 오류가 발생했습니다."
       );
     }
   };
@@ -449,16 +468,12 @@ export default function IncidentsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900">
-              <Siren className="h-6 w-6 text-rose-600" />
-              전사이트 장애일지
+            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-950">
+              <Siren className="h-5 w-5 text-rose-600" />
+              사이트 장애일지
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-              <Users className="h-3 w-3" />
-              전 팀원 공용 열람·기록
-            </span>
           </div>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-0.5 text-xs text-zinc-500">
             플랫폼별 장애 발생 및 조치 이력을 기록합니다.
           </p>
         </div>
@@ -482,7 +497,7 @@ export default function IncidentsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
           >
             <Globe className="h-3.5 w-3.5 text-zinc-900" />
-            플랫폼 추가
+            플랫폼 관리
           </button>
           <button
             type="button"
@@ -502,7 +517,7 @@ export default function IncidentsPage() {
           onClick={() => setSelectedTab("SUMMARY")}
           className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
             selectedTab === "SUMMARY"
-              ? "border-zinc-900 bg-zinc-900 text-white"
+              ? "border-blue-700 bg-blue-700 text-white"
               : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
           }`}
         >
@@ -515,7 +530,7 @@ export default function IncidentsPage() {
             onClick={() => setSelectedTab(platform.id)}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
               selectedTab === platform.id
-                ? "border-zinc-900 bg-zinc-100 text-zinc-900"
+                ? "border-blue-600 bg-blue-50/70 text-blue-700"
                 : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
             }`}
           >
@@ -545,9 +560,6 @@ export default function IncidentsPage() {
             <div className="flex items-center gap-2 text-xs tabular-nums">
               <span className="rounded-lg bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">
                 미처리 {totals.openCount}건
-              </span>
-              <span className="rounded-lg bg-amber-50 px-2.5 py-1 font-semibold text-amber-700">
-                재발방지 미완료 {totals.pendingPrevention}건
               </span>
               <button
                 type="button"
@@ -580,8 +592,6 @@ export default function IncidentsPage() {
                   <th className="px-3 py-2.5 text-right">내부 확인</th>
                   <th className="px-3 py-2.5 text-right">외부 확인 비율</th>
                   <th className="px-3 py-2.5 text-right">미처리(접수·처리중)</th>
-                  <th className="px-3 py-2.5 text-right">총 장애시간(분)</th>
-                  <th className="px-3 py-2.5 text-right">재발방지 미완료</th>
                   <th className="px-3 py-2.5">최근 발생일시</th>
                 </tr>
               </thead>
@@ -632,20 +642,6 @@ export default function IncidentsPage() {
                         {row.openCount}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-right text-zinc-700">
-                      {row.totalDowntime}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <span
-                        className={
-                          row.pendingPrevention > 0
-                            ? "font-semibold text-amber-700"
-                            : "text-zinc-500"
-                        }
-                      >
-                        {row.pendingPrevention}
-                      </span>
-                    </td>
                     <td className="px-3 py-2.5 text-zinc-500">
                       {row.latestOccurred ? formatIncidentTime(row.latestOccurred) : "-"}
                     </td>
@@ -665,10 +661,6 @@ export default function IncidentsPage() {
                   </td>
                   <td className="px-3 py-2.5 text-right text-rose-600">
                     {totals.openCount}
-                  </td>
-                  <td className="px-3 py-2.5 text-right">{totals.totalDowntime}</td>
-                  <td className="px-3 py-2.5 text-right text-amber-700">
-                    {totals.pendingPrevention}
                   </td>
                   <td className="px-3 py-2.5 text-zinc-500">
                     {totals.latestOccurred
@@ -709,7 +701,7 @@ export default function IncidentsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700"
           >
             <Plus className="h-3.5 w-3.5" />
-            이 플랫폼 장애 기록
+            기록 추가
           </button>
         </div>
       )}
@@ -723,7 +715,7 @@ export default function IncidentsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="대상 서비스, 장애내용, 원인, 조치자 검색..."
-              className="w-64 rounded-lg border border-zinc-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-zinc-900"
+              className="w-64 rounded-lg border border-zinc-200 py-1.5 pr-3 pl-8 text-xs outline-none focus:border-blue-600"
             />
           </div>
 
@@ -752,16 +744,6 @@ export default function IncidentsPage() {
             <option value="external">외부(기관)</option>
             <option value="internal">내부</option>
           </select>
-
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600">
-            <input
-              type="checkbox"
-              checked={onlyPendingPrevention}
-              onChange={(e) => setOnlyPendingPrevention(e.target.checked)}
-              className="rounded border-zinc-300"
-            />
-            재발방지 미완료만
-          </label>
         </div>
 
         <span className="text-xs text-zinc-500">
@@ -784,7 +766,6 @@ export default function IncidentsPage() {
               <th className="min-w-[160px] px-2.5 py-3">조치내용 / 조치자</th>
               <th className="w-20 whitespace-nowrap px-2.5 py-3 text-right">장애시간</th>
               <th className="w-24 whitespace-nowrap px-2.5 py-3">상태</th>
-              <th className="w-36 whitespace-nowrap px-2.5 py-3">재발방지</th>
               <th className="w-12 whitespace-nowrap px-2.5 py-3 text-right">관리</th>
             </tr>
           </thead>
@@ -792,7 +773,7 @@ export default function IncidentsPage() {
             {filteredLogs.length === 0 ? (
               <tr>
                 <td
-                  colSpan={selectedTab === "SUMMARY" ? 10 : 9}
+                  colSpan={selectedTab === "SUMMARY" ? 9 : 8}
                   className="px-4 py-12 text-center text-xs text-zinc-400"
                 >
                   기록된 장애 일지가 없습니다.
@@ -807,7 +788,6 @@ export default function IncidentsPage() {
                 );
                 const statusMeta = INCIDENT_STATUS_META[log.status];
                 const detectionMeta = INCIDENT_DETECTION_META[log.detection_type];
-                const prevMeta = PREVENTION_STATUS_META[log.prevention_status];
 
                 return (
                   <tr
@@ -903,25 +883,6 @@ export default function IncidentsPage() {
                         <option value="monitoring">모니터링</option>
                       </select>
                     </td>
-                    <td className="px-2.5 py-3 align-top">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span
-                          className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${prevMeta.badgeClass}`}
-                        >
-                          {prevMeta.label}
-                        </span>
-                        {log.prevention_due_date && (
-                          <span className="text-[10px] text-zinc-400">
-                            ~{log.prevention_due_date.slice(5)}
-                          </span>
-                        )}
-                      </div>
-                      {log.prevention_action && (
-                        <p className="mt-1 line-clamp-2 text-[11px] text-zinc-600">
-                          {log.prevention_action}
-                        </p>
-                      )}
-                    </td>
                     <td
                       className="px-2.5 py-3 text-right align-top"
                       onClick={(e) => e.stopPropagation()}
@@ -998,7 +959,7 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, platform_id: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-2 outline-none focus:border-blue-600"
                   >
                     {incidentPlatforms.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1018,7 +979,7 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, target_system: e.target.value }))
                     }
                     placeholder="예: 민원포털 로그인, 지도 API"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
                   />
                 </div>
 
@@ -1034,7 +995,7 @@ export default function IncidentsPage() {
                         status: e.target.value as IncidentStatus,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-2 outline-none focus:border-blue-600"
                   >
                     <option value="received">접수</option>
                     <option value="in_progress">처리중</option>
@@ -1057,7 +1018,7 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, occurred_at: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
@@ -1070,7 +1031,7 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, detected_at: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
@@ -1083,7 +1044,7 @@ export default function IncidentsPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, resolved_at: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-blue-600"
                   />
                 </div>
 
@@ -1099,7 +1060,7 @@ export default function IncidentsPage() {
                         detection_type: e.target.value as IncidentDetectionType,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-blue-600"
                   >
                     <option value="external">외부(기관)</option>
                     <option value="internal">내부</option>
@@ -1119,7 +1080,7 @@ export default function IncidentsPage() {
                           .value as IncidentDetectionChannel,
                       }))
                     }
-                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-blue-600"
                   >
                     <option value="">선택</option>
                     {DETECTION_CHANNELS.map((ch) => (
@@ -1139,7 +1100,7 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, detector_name: e.target.value }))
                     }
                     placeholder="예: 기관 담당자 이OO"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -1157,7 +1118,7 @@ export default function IncidentsPage() {
                     setForm((prev) => ({ ...prev, symptom: e.target.value }))
                   }
                   placeholder="예: 로그인 시 504 Gateway Timeout 발생"
-                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
                 />
               </div>
 
@@ -1173,7 +1134,7 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, root_cause: e.target.value }))
                     }
                     placeholder="예: 인증 서버 DB 커넥션 풀 고갈"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
@@ -1190,7 +1151,7 @@ export default function IncidentsPage() {
                       }))
                     }
                     placeholder="예: 커넥션 풀 상향(50→200) 후 WAS 재기동"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -1206,7 +1167,7 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, resolver_name: e.target.value }))
                     }
                     placeholder="예: 김철수"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
@@ -1219,76 +1180,8 @@ export default function IncidentsPage() {
                       setForm((prev) => ({ ...prev, notes: e.target.value }))
                     }
                     placeholder="추가 공유 사항"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
                   />
-                </div>
-              </div>
-
-              {/* 재발방지 조치 */}
-              <div className="space-y-3 rounded-md border border-zinc-200 bg-zinc-50/70 p-3.5">
-                <div className="font-bold text-zinc-800">재발방지 조치</div>
-                <input
-                  value={form.prevention_action}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      prevention_action: e.target.value,
-                    }))
-                  }
-                  placeholder="예: 커넥션 풀 사용률 80% 알람 추가"
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 outline-none focus:border-zinc-900"
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="block font-semibold text-zinc-600">
-                      재발방지 담당자
-                    </label>
-                    <input
-                      value={form.prevention_owner}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          prevention_owner: e.target.value,
-                        }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-zinc-600">
-                      완료기한
-                    </label>
-                    <input
-                      type="date"
-                      value={form.prevention_due_date}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          prevention_due_date: e.target.value,
-                        }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-zinc-600">
-                      이행여부
-                    </label>
-                    <select
-                      value={form.prevention_status}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          prevention_status: e.target.value as PreventionStatus,
-                        }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 outline-none focus:border-zinc-900"
-                    >
-                      <option value="not_started">미착수</option>
-                      <option value="in_progress">진행중</option>
-                      <option value="completed">완료</option>
-                    </select>
-                  </div>
                 </div>
               </div>
 
@@ -1323,78 +1216,214 @@ export default function IncidentsPage() {
         </div>
       )}
 
-      {/* 플랫폼 추가 모달 */}
+      {/* 플랫폼 관리 모달 (목록 · 추가 · 수정 · 삭제) */}
       {showPlatformModal && (
         <div
           role="dialog"
           aria-modal="true"
-          onClick={() => setShowPlatformModal(false)}
+          onClick={() => {
+            setShowPlatformModal(false);
+            setEditingPlatformId(null);
+            setPlatformError(null);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-zinc-900">
-                장애일지 대상 플랫폼 추가
-              </h3>
+            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-950">
+                  장애일지 플랫폼 관리
+                </h3>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  대상 사이트를 추가하거나 이름·URL을 수정·삭제할 수 있습니다.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowPlatformModal(false)}
+                onClick={() => {
+                  setShowPlatformModal(false);
+                  setEditingPlatformId(null);
+                  setPlatformError(null);
+                }}
                 aria-label="닫기"
                 title="닫기 (ESC)"
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100"
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleCreatePlatform} className="mt-4 space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-zinc-700">
-                  플랫폼명 *
-                </label>
-                <input
-                  required
-                  value={newPlatformName}
-                  onChange={(e) => setNewPlatformName(e.target.value)}
-                  placeholder="예: 부산시 스마트시티 플랫폼"
-                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-zinc-700">
-                  서비스 URL
-                </label>
-                <input
-                  type="url"
-                  value={newPlatformUrl}
-                  onChange={(e) => setNewPlatformUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
-                />
-              </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
+              {/* 새 플랫폼 추가 폼 */}
+              <form
+                onSubmit={handleCreatePlatform}
+                className="rounded-md border border-zinc-200 bg-zinc-50/70 p-3.5"
+              >
+                <div className="mb-2 text-[11px] font-bold text-zinc-800">
+                  새 플랫폼 추가
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                  <input
+                    required
+                    value={newPlatformName}
+                    onChange={(e) => setNewPlatformName(e.target.value)}
+                    placeholder="플랫폼명 * (예: 부산시 스마트시티)"
+                    className="sm:col-span-5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
+                  />
+                  <input
+                    type="url"
+                    value={newPlatformUrl}
+                    onChange={(e) => setNewPlatformUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="sm:col-span-5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-md bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    추가
+                  </button>
+                </div>
+              </form>
+
               {platformError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">
+                <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">
                   {platformError}
                 </div>
               )}
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPlatformModal(false)}
-                  className="rounded-lg border border-zinc-200 px-4 py-2 font-semibold text-zinc-600 hover:bg-zinc-50"
-                >
-                  취소
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-zinc-900 px-4 py-2 font-semibold text-white hover:bg-zinc-800"
-                >
-                  추가하기
-                </button>
+
+              {/* 등록된 플랫폼 목록 */}
+              <div>
+                <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
+                  <span>등록된 플랫폼 ({incidentPlatforms.length})</span>
+                </div>
+
+                {incidentPlatforms.length === 0 ? (
+                  <div className="rounded-md border border-dashed border-zinc-200 p-6 text-center text-zinc-400">
+                    등록된 플랫폼이 없습니다. 위에서 플랫폼을 추가해 주세요.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zinc-100 rounded-md border border-zinc-200">
+                    {incidentPlatforms.map((plat) => {
+                      const count = incidentLogs.filter(
+                        (l) => l.platform_id === plat.id
+                      ).length;
+                      const isEditing = editingPlatformId === plat.id;
+
+                      return (
+                        <div key={plat.id} className="p-3">
+                          {isEditing ? (
+                            <div className="space-y-2">
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <input
+                                  value={editPlatformName}
+                                  onChange={(e) =>
+                                    setEditPlatformName(e.target.value)
+                                  }
+                                  placeholder="플랫폼명 *"
+                                  className="rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
+                                />
+                                <input
+                                  type="url"
+                                  value={editPlatformUrl}
+                                  onChange={(e) =>
+                                    setEditPlatformUrl(e.target.value)
+                                  }
+                                  placeholder="https://..."
+                                  className="rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
+                                />
+                              </div>
+                              <div className="flex justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingPlatformId(null);
+                                    setPlatformError(null);
+                                  }}
+                                  className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 hover:bg-zinc-50"
+                                >
+                                  취소
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSavePlatformEdit(plat.id)}
+                                  className="rounded-md bg-blue-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-blue-800"
+                                >
+                                  저장
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="truncate font-semibold text-zinc-900">
+                                    {plat.name}
+                                  </span>
+                                  <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 tabular-nums">
+                                    기록 {count}건
+                                  </span>
+                                </div>
+                                {plat.service_url && (
+                                  <div className="mt-0.5 truncate text-[11px] text-zinc-400">
+                                    {plat.service_url}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPlatformError(null);
+                                    setEditingPlatformId(plat.id);
+                                    setEditPlatformName(plat.name);
+                                    setEditPlatformUrl(plat.service_url || "");
+                                  }}
+                                  title="플랫폼 수정"
+                                  aria-label="플랫폼 수정"
+                                  className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDeletePlatform(plat.id, plat.name)
+                                  }
+                                  title="플랫폼 삭제"
+                                  aria-label="플랫폼 삭제"
+                                  className="rounded-md p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </form>
+            </div>
+
+            <div className="flex justify-end border-t border-zinc-200 bg-zinc-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPlatformModal(false);
+                  setEditingPlatformId(null);
+                  setPlatformError(null);
+                }}
+                className="rounded-md border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+              >
+                닫기
+              </button>
+            </div>
           </div>
         </div>
       )}

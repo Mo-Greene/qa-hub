@@ -4,8 +4,8 @@ import { QaProvider } from "@/lib/data/QaContext";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "QA Hub",
-  description: "사내 웹서비스 QA 및 전사이트 장애일지 관리",
+  title: "Whitescan QA",
+  description: "화이트스캔 웹서비스 QA 및 사이트 장애일지 관리",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className="min-h-screen bg-[#fafafa] text-zinc-950">
+      <body className="min-h-screen bg-[#f8fafc] text-slate-950">
         <QaProvider>
           <AppShell>{children}</AppShell>
         </QaProvider>

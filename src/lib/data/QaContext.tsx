@@ -56,6 +56,8 @@ import type {
 
 const STORAGE_KEY = "qa_hub_demo_store_v3";
 const PERSONA_STORAGE_KEY = "qa_hub_demo_persona_v1";
+const TEMPLATE_VERSION_KEY = "qa_hub_templates_version";
+const CURRENT_TEMPLATE_VERSION = "sheet_v1";
 
 export const DEMO_PERSONAS: UserProfile[] = [
   {
@@ -199,6 +201,7 @@ interface QaContextValue {
   signOut: () => Promise<void>;
   resetDemoData: () => void;
 
+  members: UserProfile[];
   teams: Team[];
   projects: Project[];
   cycles: QaCycle[];
@@ -311,6 +314,11 @@ interface QaContextValue {
   createIncidentPlatform: (
     input: CreateIncidentPlatformInput
   ) => Promise<IncidentPlatform>;
+  updateIncidentPlatform: (
+    platformId: string,
+    patch: Partial<CreateIncidentPlatformInput>
+  ) => Promise<void>;
+  deleteIncidentPlatform: (platformId: string) => Promise<void>;
   createIncidentLog: (input: CreateIncidentLogInput) => Promise<IncidentLog>;
   updateIncidentLog: (
     logId: string,
@@ -330,17 +338,50 @@ function readDemoStore(): QaStoreSnapshot {
     if (!raw) {
       const initial = createInitialDemoSnapshot();
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      window.localStorage.setItem(TEMPLATE_VERSION_KEY, CURRENT_TEMPLATE_VERSION);
       return initial;
     }
     const parsed = JSON.parse(raw) as Partial<QaStoreSnapshot>;
     const fallback = createInitialDemoSnapshot();
+    const savedTplVersion = window.localStorage.getItem(TEMPLATE_VERSION_KEY);
+    let nextTemplates = parsed.templates ?? fallback.templates;
+    let nextTeams = parsed.teams ?? fallback.teams;
+
+    // 사내 QA 양식 시트 기반 표준 템플릿 1회 마이그레이션 (사용자 커스텀 항목 및 기존 QA 데이터 보존)
+    if (savedTplVersion !== CURRENT_TEMPLATE_VERSION) {
+      const customTemplates = (parsed.templates ?? []).filter(
+        (t) => !t.id.startsWith("tpl-")
+      );
+      nextTemplates = [...fallback.templates, ...customTemplates];
+      const fallbackTeamById = new Map(fallback.teams.map((t) => [t.id, t]));
+      nextTeams = nextTeams.map((t) => {
+        const updated = fallbackTeamById.get(t.id);
+        return updated ? { ...t, description: updated.description } : t;
+      });
+      const migrated: QaStoreSnapshot = {
+        ...fallback,
+        ...parsed,
+        teams: nextTeams,
+        templates: nextTemplates,
+        incidentPlatforms: Array.isArray(parsed.incidentPlatforms)
+          ? parsed.incidentPlatforms
+          : DEFAULT_INCIDENT_PLATFORMS,
+        incidentLogs: parsed.incidentLogs ?? [],
+        activityLogs: parsed.activityLogs ?? [],
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      window.localStorage.setItem(TEMPLATE_VERSION_KEY, CURRENT_TEMPLATE_VERSION);
+      return migrated;
+    }
+
     return {
       ...fallback,
       ...parsed,
-      incidentPlatforms:
-        parsed.incidentPlatforms && parsed.incidentPlatforms.length > 0
-          ? parsed.incidentPlatforms
-          : DEFAULT_INCIDENT_PLATFORMS,
+      teams: nextTeams,
+      templates: nextTemplates,
+      incidentPlatforms: Array.isArray(parsed.incidentPlatforms)
+        ? parsed.incidentPlatforms
+        : DEFAULT_INCIDENT_PLATFORMS,
       incidentLogs: parsed.incidentLogs ?? [],
       activityLogs: parsed.activityLogs ?? [],
     };
@@ -362,6 +403,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<"supabase" | "demo">("demo");
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<UserProfile>(DEMO_PERSONAS[0]);
+  const [members, setMembers] = useState<UserProfile[]>(DEMO_PERSONAS);
   const [store, setStore] = useState<QaStoreSnapshot>(() =>
     createInitialDemoSnapshot()
   );
@@ -447,6 +489,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
           commentsRes,
           runsRes,
           profileRes,
+          profilesRes,
           incidentPlatformsRes,
           incidentLogsRes,
           activityLogsRes,
@@ -477,6 +520,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .eq("id", authUser.id)
             .maybeSingle(),
+          supabase.from("profiles").select("*").order("full_name"),
           supabase.from("incident_platforms").select("*").order("sort_order"),
           supabase
             .from("incident_logs")
@@ -513,8 +557,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
           })
         );
 
-        setMode("supabase");
-        setUser(
+        const resolvedUser: UserProfile =
           (profileRes.data as UserProfile | null) ?? {
             id: authUser.id,
             email: authUser.email ?? "",
@@ -526,8 +569,15 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
               (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
             team_code: null,
             role: "member",
-          }
-        );
+          };
+        const loadedProfiles = (profilesRes.data ?? []) as UserProfile[];
+        const mergedMembers = loadedProfiles.some((m) => m.id === resolvedUser.id)
+          ? loadedProfiles
+          : [resolvedUser, ...loadedProfiles];
+
+        setMode("supabase");
+        setUser(resolvedUser);
+        setMembers(mergedMembers);
 
         setStore({
           teams: (teamsRes.data ?? []) as Team[],
@@ -585,6 +635,11 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             setUser((prev) => ({ ...prev, team_code: prevTeamCode }));
             throw error;
           }
+          setMembers((prev) =>
+            prev.map((m) =>
+              m.id === user.id ? { ...m, team_code: teamCode } : m
+            )
+          );
         }
       }
     },
@@ -1223,6 +1278,12 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             templates: [...prev.templates, saved],
           }));
+          recordActivity({
+            target_type: "checklist",
+            target_id: saved.id,
+            action: `템플릿 추가: ${saved.title.slice(0, 40)}`,
+            after_value: saved.category,
+          });
           return saved;
         }
       }
@@ -1231,9 +1292,15 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         templates: [...prev.templates, newTpl],
       }));
+      recordActivity({
+        target_type: "checklist",
+        target_id: newTpl.id,
+        action: `템플릿 추가: ${newTpl.title.slice(0, 40)}`,
+        after_value: newTpl.category,
+      });
       return newTpl;
     },
-    [mode, persistDemo, store.templates]
+    [mode, persistDemo, recordActivity, store.templates]
   );
 
   const updateTemplate = useCallback(
@@ -1301,22 +1368,36 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             }
             throw error;
           }
+          recordActivity({
+            target_type: "checklist",
+            target_id: templateId,
+            action: `템플릿 수정: ${(cleaned.title ?? prevTpl?.title ?? "").slice(0, 40)}`,
+            after_value: cleaned.category ?? prevTpl?.category ?? "수정됨",
+          });
           return;
         }
       }
 
+      const targetTpl = store.templates.find((t) => t.id === templateId);
       persistDemo((prev) => ({
         ...prev,
         templates: prev.templates.map((t) =>
           t.id === templateId ? { ...t, ...cleaned } : t
         ),
       }));
+      recordActivity({
+        target_type: "checklist",
+        target_id: templateId,
+        action: `템플릿 수정: ${(cleaned.title ?? targetTpl?.title ?? "").slice(0, 40)}`,
+        after_value: cleaned.category ?? targetTpl?.category ?? "수정됨",
+      });
     },
-    [mode, persistDemo]
+    [mode, persistDemo, recordActivity, store.templates]
   );
 
   const deleteTemplate = useCallback(
     async (templateId: string) => {
+      const targetTpl = store.templates.find((t) => t.id === templateId);
       if (mode === "supabase") {
         const supabase = createClient();
         if (supabase) {
@@ -1329,6 +1410,14 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             templates: prev.templates.filter((t) => t.id !== templateId),
           }));
+          if (targetTpl) {
+            recordActivity({
+              target_type: "checklist",
+              target_id: templateId,
+              action: `템플릿 삭제: ${targetTpl.title.slice(0, 40)}`,
+              after_value: "삭제됨",
+            });
+          }
           return;
         }
       }
@@ -1337,8 +1426,16 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         templates: prev.templates.filter((t) => t.id !== templateId),
       }));
+      if (targetTpl) {
+        recordActivity({
+          target_type: "checklist",
+          target_id: templateId,
+          action: `템플릿 삭제: ${targetTpl.title.slice(0, 40)}`,
+          after_value: "삭제됨",
+        });
+      }
     },
-    [mode, persistDemo]
+    [mode, persistDemo, recordActivity, store.templates]
   );
 
   const addChecklistItems = useCallback(
@@ -1430,7 +1527,8 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       const existing = store.checklistItems.find((item) => item.id === itemId);
 
       const logChecklistChange = () => {
-        if (existing && patch.status && patch.status !== existing.status) {
+        if (!existing) return;
+        if (patch.status && patch.status !== existing.status) {
           recordActivity({
             cycle_id: existing.cycle_id,
             target_type: "checklist",
@@ -1438,6 +1536,17 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             action: `체크리스트: ${existing.title.slice(0, 36)}`,
             before_value: CHECKLIST_STATUS_META[existing.status].label,
             after_value: CHECKLIST_STATUS_META[patch.status].label,
+          });
+        } else if (
+          patch.evidence_note !== undefined &&
+          patch.evidence_note.trim() !== existing.evidence_note.trim()
+        ) {
+          recordActivity({
+            cycle_id: existing.cycle_id,
+            target_type: "checklist",
+            target_id: itemId,
+            action: `체크리스트 메모: ${existing.title.slice(0, 36)}`,
+            after_value: patch.evidence_note.trim().slice(0, 40) || "메모 삭제",
           });
         }
       };
@@ -1884,6 +1993,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             .single();
           if (error) throw error;
           const saved = data as IssueComment;
+          const targetIssue = store.issues.find((i) => i.id === issueId);
           setStore((prev) => ({
             ...prev,
             issues: prev.issues.map((issue) =>
@@ -1892,6 +2002,13 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
                 : issue
             ),
           }));
+          recordActivity({
+            cycle_id: targetIssue?.cycle_id ?? null,
+            target_type: "issue",
+            target_id: issueId,
+            action: `결함 댓글 (${targetIssue?.issue_key ?? "이슈"})`,
+            after_value: content.trim().slice(0, 40),
+          });
           return saved;
         }
       }
@@ -1904,6 +2021,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         content: content.trim(),
         created_at: now,
       };
+      const targetIssue = store.issues.find((i) => i.id === issueId);
 
       persistDemo((prev) => ({
         ...prev,
@@ -1913,9 +2031,16 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             : issue
         ),
       }));
+      recordActivity({
+        cycle_id: targetIssue?.cycle_id ?? null,
+        target_type: "issue",
+        target_id: issueId,
+        action: `결함 댓글 (${targetIssue?.issue_key ?? "이슈"})`,
+        after_value: content.trim().slice(0, 40),
+      });
       return comment;
     },
-    [mode, persistDemo, store.teams, user.full_name, user.team_code]
+    [mode, persistDemo, recordActivity, store.issues, store.teams, user.full_name, user.team_code]
   );
 
   const addIssueAttachment = useCallback(
@@ -2163,6 +2288,12 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             incidentPlatforms: [...prev.incidentPlatforms, saved],
           }));
+          recordActivity({
+            target_type: "incident",
+            target_id: saved.id,
+            action: `장애 플랫폼 추가: ${saved.name}`,
+            after_value: saved.service_url || "등록됨",
+          });
           return saved;
         }
       }
@@ -2183,9 +2314,151 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         incidentPlatforms: [...prev.incidentPlatforms, created],
       }));
+      recordActivity({
+        target_type: "incident",
+        target_id: created.id,
+        action: `장애 플랫폼 추가: ${created.name}`,
+        after_value: created.service_url || "등록됨",
+      });
       return created;
     },
-    [mode, persistDemo, store.incidentPlatforms]
+    [mode, persistDemo, recordActivity, store.incidentPlatforms]
+  );
+
+  const updateIncidentPlatform = useCallback(
+    async (
+      platformId: string,
+      patch: Partial<CreateIncidentPlatformInput>
+    ) => {
+      const existing = store.incidentPlatforms.find((p) => p.id === platformId);
+      const nextName =
+        patch.name !== undefined ? patch.name.trim() : existing?.name ?? "";
+      if (!nextName) {
+        throw new Error("플랫폼명을 입력해 주세요.");
+      }
+      if (
+        store.incidentPlatforms.some(
+          (p) => p.id !== platformId && p.name === nextName
+        )
+      ) {
+        throw new Error(`이미 등록된 플랫폼(${nextName})입니다.`);
+      }
+
+      const cleaned = {
+        name: nextName,
+        ...(patch.service_url !== undefined
+          ? { service_url: patch.service_url.trim() }
+          : {}),
+      };
+
+      if (mode === "supabase") {
+        let prevPlat: IncidentPlatform | undefined;
+        setStore((prev) => {
+          prevPlat = prev.incidentPlatforms.find((p) => p.id === platformId);
+          return {
+            ...prev,
+            incidentPlatforms: prev.incidentPlatforms.map((p) =>
+              p.id === platformId ? { ...p, ...cleaned } : p
+            ),
+          };
+        });
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("incident_platforms")
+            .update(cleaned)
+            .eq("id", platformId);
+          if (error) {
+            if (prevPlat) {
+              const rollback = prevPlat;
+              setStore((prev) => ({
+                ...prev,
+                incidentPlatforms: prev.incidentPlatforms.map((p) =>
+                  p.id === platformId ? rollback : p
+                ),
+              }));
+            }
+            throw error;
+          }
+          recordActivity({
+            target_type: "incident",
+            target_id: platformId,
+            action: `장애 플랫폼 수정: ${cleaned.name}`,
+            before_value: existing?.name !== cleaned.name ? existing?.name : null,
+            after_value: cleaned.service_url ?? cleaned.name,
+          });
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        incidentPlatforms: prev.incidentPlatforms.map((p) =>
+          p.id === platformId ? { ...p, ...cleaned } : p
+        ),
+      }));
+      recordActivity({
+        target_type: "incident",
+        target_id: platformId,
+        action: `장애 플랫폼 수정: ${cleaned.name}`,
+        before_value: existing?.name !== cleaned.name ? existing?.name : null,
+        after_value: cleaned.service_url ?? cleaned.name,
+      });
+    },
+    [mode, persistDemo, recordActivity, store.incidentPlatforms]
+  );
+
+  const deleteIncidentPlatform = useCallback(
+    async (platformId: string) => {
+      const existing = store.incidentPlatforms.find((p) => p.id === platformId);
+      if (mode === "supabase") {
+        const supabase = createClient();
+        if (supabase) {
+          const { error } = await supabase
+            .from("incident_platforms")
+            .delete()
+            .eq("id", platformId);
+          if (error) throw error;
+          setStore((prev) => ({
+            ...prev,
+            incidentPlatforms: prev.incidentPlatforms.filter(
+              (p) => p.id !== platformId
+            ),
+            incidentLogs: prev.incidentLogs.filter(
+              (l) => l.platform_id !== platformId
+            ),
+          }));
+          if (existing) {
+            recordActivity({
+              target_type: "incident",
+              target_id: platformId,
+              action: `장애 플랫폼 삭제: ${existing.name}`,
+              after_value: "삭제됨",
+            });
+          }
+          return;
+        }
+      }
+
+      persistDemo((prev) => ({
+        ...prev,
+        incidentPlatforms: prev.incidentPlatforms.filter(
+          (p) => p.id !== platformId
+        ),
+        incidentLogs: prev.incidentLogs.filter(
+          (l) => l.platform_id !== platformId
+        ),
+      }));
+      if (existing) {
+        recordActivity({
+          target_type: "incident",
+          target_id: platformId,
+          action: `장애 플랫폼 삭제: ${existing.name}`,
+          after_value: "삭제됨",
+        });
+      }
+    },
+    [mode, persistDemo, recordActivity, store.incidentPlatforms]
   );
 
   const createIncidentLog = useCallback(
@@ -2284,10 +2557,11 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       const existing = store.incidentLogs.find((l) => l.id === logId);
 
       const logIncidentChange = () => {
-        if (existing && patch.status && patch.status !== existing.status) {
-          const plat = store.incidentPlatforms.find(
-            (p) => p.id === existing.platform_id
-          );
+        if (!existing) return;
+        const plat = store.incidentPlatforms.find(
+          (p) => p.id === existing.platform_id
+        );
+        if (patch.status && patch.status !== existing.status) {
           recordActivity({
             target_type: "incident",
             target_id: logId,
@@ -2304,6 +2578,19 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
               url: plat?.service_url,
             });
           }
+        } else {
+          recordActivity({
+            target_type: "incident",
+            target_id: logId,
+            action: `장애일지 수정 (${plat?.name ?? "플랫폼"} · ${(
+              patch.target_system ?? existing.target_system
+            ).slice(0, 24) || "시스템"})`,
+            after_value:
+              (patch.resolution_action ?? patch.symptom ?? "내용 수정").slice(
+                0,
+                40
+              ),
+          });
         }
       };
 
@@ -2361,6 +2648,11 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
 
   const deleteIncidentLog = useCallback(
     async (logId: string) => {
+      const existing = store.incidentLogs.find((l) => l.id === logId);
+      const plat = existing
+        ? store.incidentPlatforms.find((p) => p.id === existing.platform_id)
+        : undefined;
+
       if (mode === "supabase") {
         const supabase = createClient();
         if (supabase) {
@@ -2373,6 +2665,14 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             incidentLogs: prev.incidentLogs.filter((l) => l.id !== logId),
           }));
+          if (existing) {
+            recordActivity({
+              target_type: "incident",
+              target_id: logId,
+              action: `장애일지 삭제 (${plat?.name ?? "플랫폼"})`,
+              after_value: "삭제됨",
+            });
+          }
           return;
         }
       }
@@ -2381,8 +2681,16 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         incidentLogs: prev.incidentLogs.filter((l) => l.id !== logId),
       }));
+      if (existing) {
+        recordActivity({
+          target_type: "incident",
+          target_id: logId,
+          action: `장애일지 삭제 (${plat?.name ?? "플랫폼"})`,
+          after_value: "삭제됨",
+        });
+      }
     },
-    [mode, persistDemo]
+    [mode, persistDemo, recordActivity, store.incidentLogs, store.incidentPlatforms]
   );
 
   const value = useMemo<QaContextValue>(
@@ -2397,6 +2705,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       updateMyTeam,
       signOut,
       resetDemoData,
+      members,
       teams: store.teams,
       projects: store.projects,
       cycles: store.cycles,
@@ -2431,6 +2740,8 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       removeIssueAttachment,
       saveAutomationRun,
       createIncidentPlatform,
+      updateIncidentPlatform,
+      deleteIncidentPlatform,
       createIncidentLog,
       updateIncidentLog,
       deleteIncidentLog,
@@ -2446,6 +2757,7 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       updateMyTeam,
       signOut,
       resetDemoData,
+      members,
       store,
       createTeam,
       createProject,
@@ -2471,6 +2783,8 @@ export function QaProvider({ children }: { children: React.ReactNode }) {
       removeIssueAttachment,
       saveAutomationRun,
       createIncidentPlatform,
+      updateIncidentPlatform,
+      deleteIncidentPlatform,
       createIncidentLog,
       updateIncidentLog,
       deleteIncidentLog,

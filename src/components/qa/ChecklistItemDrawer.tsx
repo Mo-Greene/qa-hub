@@ -7,7 +7,6 @@ import { compressScreenshotFile } from "@/lib/utils/image";
 import { formatDateTime } from "@/lib/utils/format";
 import type {
   ChecklistStatus,
-  PriorityLevel,
   QaChecklistItem,
 } from "@/types/qa";
 
@@ -40,7 +39,6 @@ export function ChecklistItemDrawer({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [checkMethod, setCheckMethod] = useState("");
-  const [priority, setPriority] = useState<PriorityLevel>("medium");
   const [status, setStatus] = useState<ChecklistStatus>("todo");
   const [assignee, setAssignee] = useState("");
   const [evidenceNote, setEvidenceNote] = useState("");
@@ -58,7 +56,6 @@ export function ChecklistItemDrawer({
     setTitle(target.title);
     setDescription(target.description);
     setCheckMethod(target.check_method);
-    setPriority(target.priority);
     setStatus(target.status);
     setAssignee(target.assignee_name);
     setEvidenceNote(target.evidence_note);
@@ -123,7 +120,6 @@ export function ChecklistItemDrawer({
     title: title.trim() || liveItem.title,
     description: description.trim(),
     check_method: checkMethod.trim(),
-    priority,
     status,
     assignee_name: assignee.trim() || user.full_name,
     evidence_note: evidenceNote.trim(),
@@ -223,34 +219,21 @@ export function ChecklistItemDrawer({
           className="flex min-h-0 flex-1 flex-col text-xs"
         >
           <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-zinc-700">카테고리</label>
+              <label className="block font-semibold text-zinc-700">단계 / 카테고리</label>
               <input
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 outline-none focus:border-blue-600"
               />
-            </div>
-            <div>
-              <label className="block font-semibold text-zinc-700">우선순위</label>
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 outline-none focus:border-zinc-900"
-              >
-                <option value="critical">최우선</option>
-                <option value="high">높음</option>
-                <option value="medium">보통</option>
-                <option value="low">낮음</option>
-              </select>
             </div>
             <div>
               <label className="block font-semibold text-zinc-700">검수 상태</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ChecklistStatus)}
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 outline-none focus:border-zinc-900"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 outline-none focus:border-blue-600"
               >
                 <option value="todo">대기</option>
                 <option value="in_progress">진행중</option>
@@ -268,7 +251,7 @@ export function ChecklistItemDrawer({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium outline-none focus:border-zinc-900"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium outline-none focus:border-blue-600"
             />
           </div>
 
@@ -279,7 +262,7 @@ export function ChecklistItemDrawer({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="통과/실패 판단 기준"
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
             />
           </div>
 
@@ -289,7 +272,7 @@ export function ChecklistItemDrawer({
               value={checkMethod}
               onChange={(e) => setCheckMethod(e.target.value)}
               placeholder="확인 절차 또는 테스트 방법"
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
             />
           </div>
 
@@ -300,7 +283,7 @@ export function ChecklistItemDrawer({
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}
                 placeholder="담당자 이름"
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
               />
             </div>
             <div className="flex items-end text-[11px] text-zinc-400">
@@ -317,7 +300,7 @@ export function ChecklistItemDrawer({
               value={evidenceNote}
               onChange={(e) => setEvidenceNote(e.target.value)}
               placeholder="직접 확인한 결과, 테스트 계정/URL, 특이사항을 기록하세요."
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-zinc-900"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 outline-none focus:border-blue-600"
             />
           </div>
 
@@ -414,7 +397,7 @@ export function ChecklistItemDrawer({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-zinc-900 px-5 py-2 font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+              className="rounded-lg bg-blue-700 px-5 py-2 font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
             >
               {saving ? "저장 중..." : "저장"}
             </button>

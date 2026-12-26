@@ -126,7 +126,7 @@ export function AutomationPanel({
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://staging.yourservice.com"
-              className="w-full rounded-md border border-zinc-200 py-2 pr-3 pl-9 text-sm outline-none focus:border-zinc-900"
+              className="w-full rounded-md border border-zinc-200 py-2 pr-3 pl-9 text-sm outline-none focus:border-blue-600"
             />
           </div>
 
@@ -135,7 +135,7 @@ export function AutomationPanel({
             onChange={(e) =>
               setEngine(e.target.value as "light" | "playwright")
             }
-            className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 outline-none focus:border-zinc-900"
+            className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 outline-none focus:border-blue-600"
           >
             <option value="light">기본 점검 (빠름)</option>
             <option value="playwright">브라우저 점검 (Playwright)</option>
@@ -144,7 +144,7 @@ export function AutomationPanel({
           <button
             type="submit"
             disabled={running}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-zinc-900 px-5 py-2 text-xs font-semibold text-white  hover:bg-zinc-800 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-blue-700 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
           >
             {running ? (
               <>
@@ -343,7 +343,7 @@ export function AutomationPanel({
                     onClick={() => setSelectedRunId(run.id)}
                     className={`rounded-lg border px-3 py-1.5 text-xs transition ${
                       run.id === activeRun.id
-                        ? "border-zinc-900 bg-zinc-100 font-semibold text-zinc-700"
+                        ? "border-blue-600 bg-blue-50/70 font-semibold text-blue-700"
                         : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                     }`}
                   >

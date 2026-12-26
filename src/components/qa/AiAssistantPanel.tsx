@@ -10,7 +10,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useQa } from "@/lib/data/QaContext";
-import { PRIORITY_META, calculateChecklistStats } from "@/lib/utils/format";
+import { calculateChecklistStats } from "@/lib/utils/format";
 import type { PriorityLevel, Project, QaCycle } from "@/types/qa";
 
 interface GeneratedChecklistDraft {
@@ -211,12 +211,12 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
             value={featureSpec}
             onChange={(e) => setFeatureSpec(e.target.value)}
             placeholder="이번 배포의 변경 사항이나 신규 기능 내용을 입력하세요."
-            className="w-full rounded-md border border-zinc-200 p-3 text-xs leading-relaxed outline-none focus:border-zinc-900"
+            className="w-full rounded-md border border-zinc-200 p-3 text-xs leading-relaxed outline-none focus:border-blue-600"
           />
           <button
             type="submit"
             disabled={generatingList}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-zinc-900 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
           >
             {generatingList ? (
               <>
@@ -269,14 +269,6 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
                       <span className="text-[11px] font-medium text-zinc-500">
                         {item.category}
                       </span>
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                          PRIORITY_META[item.priority]?.badgeClass ??
-                          PRIORITY_META.medium.badgeClass
-                        }`}
-                      >
-                        {PRIORITY_META[item.priority]?.label ?? "보통"}
-                      </span>
                     </div>
                     <div className="mt-1 font-bold text-zinc-900">
                       {item.title}
@@ -311,7 +303,7 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
             type="button"
             onClick={handleGenerateReport}
             disabled={generatingReport}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-zinc-900 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
           >
             {generatingReport ? (
               <>
@@ -360,7 +352,7 @@ export function AiAssistantPanel({ project, cycle }: AiAssistantPanelProps) {
               onChange={(e) => setReportText(e.target.value)}
               onBlur={() => updateCycle(cycle.id, { ai_summary: reportText })}
               rows={15}
-              className="h-full min-h-[280px] w-full rounded-md border border-zinc-200 bg-zinc-50 p-4 font-mono text-xs leading-relaxed text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white"
+              className="h-full min-h-[280px] w-full rounded-md border border-zinc-200 bg-zinc-50 p-4 font-mono text-xs leading-relaxed text-zinc-800 outline-none focus:border-blue-600 focus:bg-white"
             />
           ) : (
             <div className="flex h-64 items-center justify-center rounded-md border border-dashed border-zinc-200 p-6 text-center text-xs text-zinc-400">

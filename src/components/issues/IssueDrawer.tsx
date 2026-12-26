@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -54,6 +54,7 @@ export function IssueDrawer({
     issues,
     activityLogs,
     user,
+    members,
     createIssue,
     updateIssue,
     deleteIssue,
@@ -72,14 +73,9 @@ export function IssueDrawer({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [steps, setSteps] = useState("");
-  const [expected, setExpected] = useState("");
-  const [actual, setActual] = useState("");
   const [severity, setSeverity] = useState<IssueSeverity>("major");
   const [status, setStatus] = useState<IssueStatus>("open");
   const [assignee, setAssignee] = useState("");
-  const [envUrl, setEnvUrl] = useState("");
-  const [envBrowser, setEnvBrowser] = useState("Chrome");
-  const [envViewport, setEnvViewport] = useState("1440x900");
 
   const [rawAiMemo, setRawAiMemo] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
@@ -102,6 +98,37 @@ export function IssueDrawer({
   projectsRef.current = projects;
   const teamsRef = useRef(teams);
   teamsRef.current = teams;
+  const membersRef = useRef(members);
+  membersRef.current = members;
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  const resolveDefaultAssignee = useCallback((targetTeamId: string) => {
+    const targetTeam = teamsRef.current.find((t) => t.id === targetTeamId);
+    if (!targetTeam) return userRef.current.full_name;
+    if (userRef.current.team_code === targetTeam.code) {
+      return userRef.current.full_name;
+    }
+    const matched = membersRef.current.find(
+      (m) => m.team_code === targetTeam.code
+    );
+    return matched?.full_name ?? "";
+  }, []);
+
+  const selectedTeam = useMemo(
+    () => teams.find((t) => t.id === teamId) ?? null,
+    [teamId, teams]
+  );
+
+  const teamMembers = useMemo(() => {
+    if (!selectedTeam) return members;
+    return members.filter((m) => m.team_code === selectedTeam.code);
+  }, [members, selectedTeam]);
+
+  const otherMembers = useMemo(() => {
+    if (!selectedTeam) return [];
+    return members.filter((m) => m.team_code !== selectedTeam.code);
+  }, [members, selectedTeam]);
 
   const issueIdKey = issue?.id ?? null;
 
@@ -124,30 +151,28 @@ export function IssueDrawer({
       setTitle(target.title);
       setDescription(target.description);
       setSteps(target.steps_to_reproduce);
-      setExpected(target.expected_result);
-      setActual(target.actual_result);
       setSeverity(target.severity);
       setStatus(target.status);
       setAssignee(target.assignee_name);
-      setEnvUrl(target.environment?.url || "");
-      setEnvBrowser(target.environment?.browser || "Chrome");
-      setEnvViewport(target.environment?.viewport || "1440x900");
     } else {
+      const nextTeamId =
+        currentPrefill?.team_id || teamsRef.current[0]?.id || "";
       setProjectId(currentPrefill?.project_id || projectsRef.current[0]?.id || "");
-      setTeamId(currentPrefill?.team_id || teamsRef.current[0]?.id || "");
+      setTeamId(nextTeamId);
       setTitle(currentPrefill?.title || "");
-      setDescription(currentPrefill?.description || "");
-      setSteps("1. \n2. \n3. ");
-      setExpected("");
-      setActual(currentPrefill?.actual_result || "");
+      const combinedDesc = [
+        currentPrefill?.description?.trim(),
+        currentPrefill?.actual_result?.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      setDescription(combinedDesc);
+      setSteps("");
       setSeverity(currentPrefill?.severity || "major");
       setStatus("open");
-      setAssignee("");
-      setEnvUrl(currentPrefill?.url || "");
-      setEnvBrowser("Chrome");
-      setEnvViewport("1440x900");
+      setAssignee(resolveDefaultAssignee(nextTeamId));
     }
-  }, [open, issueIdKey]);
+  }, [open, issueIdKey, resolveDefaultAssignee]);
 
   const galleryImages = isNew
     ? pendingImages.map((p) => ({
@@ -197,7 +222,7 @@ export function IssueDrawer({
   }, [galleryImages.length, lightboxIndex]);
 
   const ingestImageFiles = useCallback(
-    async (files: File[], targetField?: "description" | "steps" | "actual") => {
+    async (files: File[], targetField?: "description" | "steps") => {
       const imageFiles = files.filter((f) => f.type.startsWith("image/"));
       if (imageFiles.length === 0) return;
 
@@ -241,14 +266,12 @@ export function IssueDrawer({
         }
       }
 
-      // 이슈 본문/재현경로/실제결과 입력 중 Ctrl+V 했으면 본문에 바로 참조 태그 삽입
+      // 이슈 본문/재현경로 입력 중 Ctrl+V 했으면 본문에 바로 참조 태그 삽입
       const marker = tags.join(" ");
       if (targetField === "description") {
         setDescription((prev) => (prev ? `${prev}\n${marker}` : marker));
       } else if (targetField === "steps") {
         setSteps((prev) => (prev ? `${prev}\n${marker}` : marker));
-      } else if (targetField === "actual") {
-        setActual((prev) => (prev ? `${prev}\n${marker}` : marker));
       }
 
       setPasteToast(`이미지 ${imageFiles.length}장 첨부됨 (${totalSaved})`);
@@ -260,9 +283,9 @@ export function IssueDrawer({
   if (!open) return null;
 
   const handleAiStructure = async () => {
-    const memo = rawAiMemo.trim() || title.trim() || actual.trim();
+    const memo = rawAiMemo.trim() || title.trim() || description.trim();
     if (!memo) {
-      setAiNotice("정리할 버그 메모나 에러 로그를 먼저 입력해 주세요.");
+      setAiNotice("정리할 QA 메모나 에러 로그를 먼저 입력해 주세요.");
       return;
     }
     setAiLoading(true);
@@ -273,7 +296,7 @@ export function IssueDrawer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           memo,
-          targetUrl: envUrl,
+          targetUrl: prefill?.url || liveIssue?.environment?.url || "",
           teams: teams.map((t) => ({ code: t.code, name: t.name })),
         }),
       });
@@ -285,8 +308,6 @@ export function IssueDrawer({
       if (data.title) setTitle(data.title);
       if (data.description) setDescription(data.description);
       if (data.steps_to_reproduce) setSteps(data.steps_to_reproduce);
-      if (data.expected_result) setExpected(data.expected_result);
-      if (data.actual_result) setActual(data.actual_result);
       if (data.severity) setSeverity(data.severity);
       if (data.recommended_team_code) {
         const matched = teams.find(
@@ -321,17 +342,13 @@ export function IssueDrawer({
           title,
           description,
           steps_to_reproduce: steps,
-          expected_result: expected,
-          actual_result: actual,
+          expected_result: "",
+          actual_result: "",
           severity,
           status,
           assignee_name: assignee,
           reporter_name: user.full_name,
-          environment: {
-            url: envUrl,
-            browser: envBrowser,
-            viewport: envViewport,
-          },
+          environment: {},
         });
         for (const img of pendingImages) {
           try {
@@ -350,16 +367,9 @@ export function IssueDrawer({
           title,
           description,
           steps_to_reproduce: steps,
-          expected_result: expected,
-          actual_result: actual,
           severity,
           status,
           assignee_name: assignee,
-          environment: {
-            url: envUrl,
-            browser: envBrowser,
-            viewport: envViewport,
-          },
         });
         onClose();
       }
@@ -392,7 +402,6 @@ export function IssueDrawer({
     const targetName = (e.target as HTMLElement)?.getAttribute?.("data-field") as
       | "description"
       | "steps"
-      | "actual"
       | null;
     await ingestImageFiles(files, targetName ?? "description");
   };
@@ -407,7 +416,7 @@ export function IssueDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isNew ? "버그 / 결함 티켓 등록" : "이슈 상세 및 수정"}
+      aria-label={isNew ? "QA 티켓 등록" : "QA 티켓 상세 및 수정"}
       onClick={onClose}
       className="fixed inset-0 z-50 flex justify-end bg-zinc-900/40 backdrop-blur-xs"
       onPaste={handlePaste}
@@ -419,11 +428,11 @@ export function IssueDrawer({
         {/* 헤더 */}
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-200 px-6 py-4">
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700">
-              {liveIssue ? liveIssue.issue_key : "새 이슈"}
+            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
+              {liveIssue ? liveIssue.issue_key : "새 티켓"}
             </span>
             <h3 className="text-base font-bold text-zinc-900">
-              {isNew ? "버그 / 결함 티켓 등록" : "이슈 상세 및 수정"}
+              {isNew ? "QA 티켓 등록" : "QA 티켓 상세 및 수정"}
             </h3>
           </div>
           <div className="flex items-center gap-2">
@@ -482,7 +491,7 @@ export function IssueDrawer({
               value={rawAiMemo}
               onChange={(e) => setRawAiMemo(e.target.value)}
               placeholder="버그 메모나 에러 로그를 붙여넣으면 제목·재현 경로·심각도를 채워줍니다."
-              className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-zinc-900"
+              className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
             />
             {aiNotice && (
               <p className="mt-1.5 text-[11px] font-medium text-zinc-900">
@@ -517,8 +526,12 @@ export function IssueDrawer({
               </label>
               <select
                 value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
+                onChange={(e) => {
+                  const nextTeamId = e.target.value;
+                  setTeamId(nextTeamId);
+                  setAssignee(resolveDefaultAssignee(nextTeamId));
+                }}
+                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
               >
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -563,14 +576,41 @@ export function IssueDrawer({
 
             <div className={isNew ? "col-span-2 sm:col-span-4" : ""}>
               <label className="block text-[11px] font-semibold text-zinc-600">
-                담당자
+                담당자 (SSO 계정 연동)
               </label>
-              <input
+              <select
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}
-                placeholder="예: 박서준 (개발팀)"
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
-              />
+                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-600"
+              >
+                <option value="">미지정</option>
+                {teamMembers.length > 0 && (
+                  <optgroup
+                    label={`${selectedTeam?.name ?? "선택 팀"} 구성원`}
+                  >
+                    {teamMembers.map((m) => (
+                      <option key={m.id} value={m.full_name}>
+                        {m.full_name}
+                        {m.email ? ` (${m.email})` : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {otherMembers.length > 0 && (
+                  <optgroup label="기타 팀 구성원">
+                    {otherMembers.map((m) => (
+                      <option key={m.id} value={m.full_name}>
+                        {m.full_name}
+                        {m.email ? ` (${m.email})` : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {assignee &&
+                  !members.some((m) => m.full_name === assignee) && (
+                    <option value={assignee}>{assignee}</option>
+                  )}
+              </select>
             </div>
           </div>
 
@@ -583,7 +623,7 @@ export function IssueDrawer({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="이슈 제목을 입력하세요"
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium outline-none focus:border-zinc-900"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium outline-none focus:border-blue-600"
             />
           </div>
 
@@ -595,89 +635,26 @@ export function IssueDrawer({
             </div>
             <textarea
               data-field="description"
-              rows={3}
+              rows={8}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="문제 내용을 입력하세요. (이미지 Ctrl+V 붙여넣기 가능)"
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
+              className="mt-1 min-h-[180px] w-full resize-y rounded-lg border border-zinc-200 px-3 py-2.5 text-[13px] leading-relaxed outline-none focus:border-blue-600"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-zinc-700">
-              재현 경로 (Steps to Reproduce)
+              재현 경로 (선택)
             </label>
             <textarea
               data-field="steps"
               rows={3}
               value={steps}
               onChange={(e) => setSteps(e.target.value)}
-              placeholder="1. 접속 경로&#10;2. 클릭/입력 동작&#10;3. 오류 발생 확인"
-              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 font-mono text-xs outline-none focus:border-zinc-900"
+              placeholder="예: 모바일 화면에서 로그인 버튼 클릭 시 오류 발생"
+              className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-blue-600"
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-emerald-700">
-                기대 결과 (Expected)
-              </label>
-              <textarea
-                rows={2}
-                value={expected}
-                onChange={(e) => setExpected(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-rose-700">
-                실제 결과 (Actual)
-              </label>
-              <textarea
-                data-field="actual"
-                rows={2}
-                value={actual}
-                onChange={(e) => setActual(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
-              />
-            </div>
-          </div>
-
-          {/* 발생 환경 */}
-          <div className="grid grid-cols-1 gap-2 rounded-md bg-zinc-50 p-3 sm:grid-cols-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-600">
-                발생 URL
-              </label>
-              <input
-                value={envUrl}
-                onChange={(e) => setEnvUrl(e.target.value)}
-                placeholder="https://..."
-                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-600">
-                브라우저 / OS
-              </label>
-              <input
-                value={envBrowser}
-                onChange={(e) => setEnvBrowser(e.target.value)}
-                placeholder="Chrome 134 / macOS"
-                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-600">
-                뷰포트
-              </label>
-              <input
-                value={envViewport}
-                onChange={(e) => setEnvViewport(e.target.value)}
-                placeholder="390x844 또는 1440x900"
-                className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </div>
           </div>
 
           {/* 스크린샷 첨부 — Win+Shift+S 후 Ctrl+V 즉시 첨부 · 드래그&드롭 · 즉시 썸네일 */}
@@ -854,7 +831,7 @@ export function IssueDrawer({
                     }
                   }}
                   placeholder="댓글 입력..."
-                  className="flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-zinc-900"
+                  className="flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-xs outline-none focus:border-blue-600"
                 />
                 <button
                   type="button"
@@ -887,7 +864,7 @@ export function IssueDrawer({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-zinc-900 px-5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+              className="rounded-lg bg-blue-700 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
             >
               {saving ? "저장 중..." : isNew ? "등록" : "저장"}
             </button>

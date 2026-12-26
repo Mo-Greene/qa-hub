@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Check,
   CheckSquare,
   Cloud,
   FolderKanban,
   HardDrive,
-  LayoutDashboard,
+  History,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -22,11 +22,14 @@ import { DEMO_PERSONAS, useQa } from "@/lib/data/QaContext";
 
 const SIDEBAR_STORAGE_KEY = "qa_hub_sidebar_collapsed_v1";
 
-const NAV_ITEMS = [
-  { href: "/", label: "QA 대시보드", icon: LayoutDashboard },
+const QA_NAV_ITEMS = [
   { href: "/projects", label: "QA 이슈 (프로젝트·배포)", icon: FolderKanban },
-  { href: "/templates", label: "팀별 표준 템플릿", icon: CheckSquare },
-  { href: "/incidents", label: "전사이트 장애일지", icon: Siren },
+  { href: "/templates", label: "QA 팀별 템플릿", icon: CheckSquare },
+];
+
+const INCIDENT_NAV_ITEMS = [
+  { href: "/incidents", label: "사이트 장애일지", icon: Siren },
+  { href: "/logs", label: "작업 로그", icon: History },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -78,18 +81,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           collapsed ? "justify-center px-2" : "justify-between px-4"
         }`}
       >
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-900 text-white">
-            <Check className="h-4 w-4 stroke-[2.75]" />
-          </div>
+        <Link
+          href="/"
+          title="Whitescan QA 대시보드"
+          onClick={() => setMobileMenuOpen(false)}
+          className="flex items-center gap-2 overflow-hidden rounded-md transition-opacity hover:opacity-85"
+        >
+          <Image
+            src="/whitescan-symbol.png"
+            alt="Whitescan"
+            width={24}
+            height={24}
+            priority
+            className="h-6 w-6 shrink-0 object-contain"
+          />
           {!collapsed && (
-            <div className="min-w-0">
-              <span className="text-sm font-bold tracking-tight text-zinc-950">
-                QA Hub
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-[14px] font-bold tracking-tight text-slate-900">
+                Whitescan
+              </span>
+              <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-blue-700 ring-1 ring-blue-200/80">
+                QA
               </span>
             </div>
           )}
-        </div>
+        </Link>
 
         {!collapsed && (
           <button
@@ -103,39 +119,75 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </div>
 
-      <nav className={`flex-1 space-y-0.5 py-3 ${collapsed ? "px-2" : "px-2.5"}`}>
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
+      <nav className={`flex-1 py-3 ${collapsed ? "px-2" : "px-2.5"}`}>
+        <div className="space-y-0.5">
+          {QA_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              title={collapsed ? item.label : undefined}
-              onClick={() => setMobileMenuOpen(false)}
-              className={`flex items-center rounded-md py-2 text-[13px] font-medium transition-colors ${
-                collapsed ? "justify-center px-2" : "justify-between px-2.5"
-              } ${
-                active
-                  ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-zinc-200/90"
-                  : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950"
-              }`}
-            >
-              <span className="flex items-center gap-2.5 overflow-hidden">
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${
-                    active ? "text-zinc-950" : "text-zinc-400"
-                  }`}
-                />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </span>
-            </Link>
-          );
-        })}
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={collapsed ? item.label : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center rounded-md py-2 text-[13px] font-medium transition-colors ${
+                  collapsed ? "justify-center px-2" : "justify-between px-2.5"
+                } ${
+                  active
+                    ? "bg-white text-blue-700 shadow-[0_1px_2px_rgba(20,71,230,0.08)] ring-1 ring-blue-200/80"
+                    : "text-slate-600 hover:bg-slate-200/60 hover:text-slate-950"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 overflow-hidden">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? "text-blue-700" : "text-slate-400"
+                    }`}
+                  />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="my-2.5 border-t border-zinc-200/80" />
+
+        <div className="space-y-0.5">
+          {INCIDENT_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = pathname.startsWith(item.href);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={collapsed ? item.label : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center rounded-md py-2 text-[13px] font-medium transition-colors ${
+                  collapsed ? "justify-center px-2" : "justify-between px-2.5"
+                } ${
+                  active
+                    ? "bg-white text-blue-700 shadow-[0_1px_2px_rgba(20,71,230,0.08)] ring-1 ring-blue-200/80"
+                    : "text-slate-600 hover:bg-slate-200/60 hover:text-slate-950"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 overflow-hidden">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? "text-blue-700" : "text-slate-400"
+                    }`}
+                  />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
 
       {/* 연결 모드 상태 */}
@@ -212,10 +264,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#fafafa]">
+    <div className="flex min-h-screen bg-[#f8fafc]">
       {/* 데스크톱 좌측 콰이어트 사이드바 */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-zinc-200 bg-[#f4f4f5] transition-all duration-200 md:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200/90 bg-[#f1f5f9] transition-all duration-200 md:flex ${
           sidebarCollapsed ? "w-[60px]" : "w-56 lg:w-60"
         }`}
       >
@@ -226,11 +278,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-40 flex bg-zinc-950/30 md:hidden"
+          className="fixed inset-0 z-40 flex bg-slate-950/30 md:hidden"
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-60 flex-col border-r border-zinc-200 bg-[#f4f4f5] shadow-xl"
+            className="flex h-full w-60 flex-col border-r border-slate-200/90 bg-[#f1f5f9] shadow-xl"
           >
             {renderSidebarContent(false)}
           </aside>
@@ -390,7 +442,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setOnboardingTeamCode(t.code)}
                     className={`flex w-full items-center justify-between rounded-md border px-3.5 py-2.5 text-left text-xs transition ${
                       selected
-                        ? "border-zinc-900 bg-zinc-50 text-zinc-950"
+                        ? "border-blue-600 bg-blue-50/70 text-blue-700"
                         : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
                     }`}
                   >
@@ -419,7 +471,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setSavingTeam(false);
                 }
               }}
-              className="mt-5 w-full rounded-md bg-zinc-900 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
+              className="mt-5 w-full rounded-md bg-blue-700 py-2.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
             >
               {savingTeam ? "저장 중..." : "선택 완료"}
             </button>

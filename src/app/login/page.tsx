@@ -1,11 +1,9 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  Check,
-} from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   getPublicAllowedEmailDomain,
@@ -74,22 +72,30 @@ function LoginContent() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#fafafa] p-4">
-      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+    <div className="flex min-h-screen items-center justify-center bg-[#f8fafc] p-4">
+      <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-7 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-zinc-900 text-white">
-            <Check className="h-4 w-4 stroke-[2.75]" />
-          </div>
+          <Image
+            src="/whitescan-symbol.png"
+            alt="Whitescan"
+            width={32}
+            height={32}
+            priority
+            className="h-8 w-8 shrink-0 object-contain"
+          />
           <div>
-            <h1 className="text-base font-bold tracking-tight text-zinc-950">
-              QA Hub
+            <h1 className="flex items-center gap-1.5 text-base font-bold tracking-tight text-slate-950">
+              <span>Whitescan</span>
+              <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 ring-1 ring-blue-200/80">
+                QA
+              </span>
             </h1>
-            <p className="text-[11px] text-zinc-500">사내 QA 관리</p>
+            <p className="text-[11px] text-slate-500">화이트스캔 사내 QA 관리</p>
           </div>
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-zinc-500">
-          웹서비스 QA, 결함 관리, 전사이트 장애일지를 한곳에서 관리합니다.
+          웹서비스 QA, 결함 관리, 사이트 장애일지를 한곳에서 관리합니다.
         </p>
 
         {(urlError || errorMsg) && (
@@ -112,8 +118,8 @@ function LoginContent() {
             disabled={loading || !supabaseReady}
             className={`flex w-full items-center justify-center gap-2 rounded-md px-4 py-2.5 text-xs font-semibold transition ${
               supabaseReady
-                ? "bg-zinc-900 text-white hover:bg-zinc-800"
-                : "cursor-not-allowed border border-zinc-200 bg-zinc-50 text-zinc-400"
+                ? "bg-blue-700 text-white hover:bg-blue-800"
+                : "cursor-not-allowed border border-slate-200 bg-slate-50 text-slate-400"
             }`}
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -153,7 +159,7 @@ function LoginContent() {
                 <select
                   value={selectedPersonaId}
                   onChange={(e) => setSelectedPersonaId(e.target.value)}
-                  className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-800 outline-none focus:border-zinc-900"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-blue-600"
                 >
                   {DEMO_PERSONAS.map((persona) => (
                     <option key={persona.id} value={persona.id}>
@@ -164,7 +170,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={handleDemoEnter}
-                  className="flex w-full items-center justify-center rounded-md bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
+                  className="flex w-full items-center justify-center rounded-md bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-800"
                 >
                   로컬 모드로 시작
                 </button>

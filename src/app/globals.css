@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafafa;
+  --background: #f8fafc;
   --surface: #ffffff;
-  --sidebar: #f4f4f5;
-  --border: #e4e4e7;
-  --foreground: #09090b;
+  --sidebar: #f1f5f9;
+  --border: #e2e8f0;
+  --foreground: #0f172a;
+  --brand: #1447e6;
 }
 
 body {
@@ -19,8 +20,8 @@ body {
 }
 
 ::selection {
-  background: #e4e4e7;
-  color: #09090b;
+  background: #dbeafe;
+  color: #1e3a8a;
 }
 
 .tabular-nums {
@@ -30,7 +31,7 @@ body {
 /* Windows Chrome에서 다크 배경 select를 펼쳤을 때 option 가독성 보장 */
 select option {
   background-color: #ffffff;
-  color: #18181b;
+  color: #0f172a;
 }
 
 /* 미니멀 스크롤바 */
@@ -44,10 +45,10 @@ select option {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #94a3b8;
 }

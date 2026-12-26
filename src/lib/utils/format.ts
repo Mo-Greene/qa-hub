@@ -133,7 +133,7 @@ export const CYCLE_STATUS_META: Record<
   },
   in_progress: {
     label: "진행중",
-    badgeClass: "bg-zinc-900 text-white border-zinc-900",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
   },
   completed: {
     label: "완료",
@@ -304,7 +304,7 @@ export const PREVENTION_STATUS_META: Record<
   },
   in_progress: {
     label: "진행중",
-    badgeClass: "bg-zinc-900 text-white border-zinc-900",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
   },
   completed: {
     label: "완료",

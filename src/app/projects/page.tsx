@@ -35,6 +35,12 @@ const QA_KANBAN_COLUMNS: CycleStatus[] = [
   "archived",
 ];
 
+function getTodayDateString(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export default function ProjectsPage() {
   const router = useRouter();
   const {
@@ -68,7 +74,7 @@ export default function ProjectsPage() {
   );
   const [cycleScope, setCycleScope] = useState<QaIssueScope>("release");
   const [cycleTitle, setCycleTitle] = useState("");
-  const [cycleVersion, setCycleVersion] = useState("v1.0.0");
+  const [cycleVersion, setCycleVersion] = useState(() => getTodayDateString());
   const [cycleUrl, setCycleUrl] = useState("https://");
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>(() =>
     teams.map((t) => t.id)
@@ -101,7 +107,7 @@ export default function ProjectsPage() {
     setCycleTargetProjectId(projectId);
     setCycleScope("release");
     setCycleTitle("");
-    setCycleVersion("v1.0.0");
+    setCycleVersion(getTodayDateString());
     setCycleUrl(project?.target_url || "https://");
     setSelectedTeamIds(
       isDevAdmin ? teams.map((t) => t.id) : currentTeam ? [currentTeam.id] : []
@@ -156,7 +162,7 @@ export default function ProjectsPage() {
         scope: cycleScope,
         title: cycleTitle,
         target_url: cycleUrl,
-        release_version: cycleVersion,
+        release_version: cycleVersion || getTodayDateString(),
         teamIds: isDevAdmin
           ? selectedTeamIds
           : currentTeam
@@ -186,10 +192,10 @@ export default function ProjectsPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-zinc-900">
+          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-950">
             {currentTeam && (
               <span
-                className="h-3.5 w-3.5 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: currentTeam.color }}
               />
             )}
@@ -199,7 +205,7 @@ export default function ProjectsPage() {
               ? `${currentTeam.name} QA 이슈`
               : "QA 이슈"}
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-0.5 text-xs text-zinc-500">
             {isDevAdmin
               ? "웹서비스별 QA 목록입니다."
               : `${currentTeam?.name ?? "소속 팀"}이 참여 중인 QA 목록입니다.`}
@@ -248,7 +254,7 @@ export default function ProjectsPage() {
               setProjDesc("");
               setShowProjectModal(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-zinc-800"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-800"
           >
             <FolderPlus className="h-4 w-4" />
             새 웹서비스 등록
@@ -274,7 +280,7 @@ export default function ProjectsPage() {
                 setFormError(null);
                 setShowProjectModal(true);
               }}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-5 py-2.5 text-xs font-semibold text-white  hover:bg-zinc-800"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-800"
             >
               <FolderPlus className="h-4 w-4" />
               웹서비스 등록
@@ -464,7 +470,7 @@ export default function ProjectsPage() {
                                   </div>
                                   <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                                     <div
-                                      className="h-full rounded-full bg-zinc-900"
+                                      className="h-full rounded-full bg-blue-600"
                                       style={{ width: `${stats.passRate}%` }}
                                     />
                                   </div>
@@ -589,7 +595,7 @@ export default function ProjectsPage() {
                               <div className="flex items-center gap-2">
                                 <div className="h-1.5 w-14 overflow-hidden rounded-full bg-zinc-100">
                                   <div
-                                    className="h-full rounded-full bg-zinc-900"
+                                    className="h-full rounded-full bg-blue-600"
                                     style={{ width: `${stats.passRate}%` }}
                                   />
                                 </div>
@@ -694,12 +700,12 @@ export default function ProjectsPage() {
                     disabled={Boolean(editingProjectId)}
                     value={projKey}
                     onChange={(e) => setProjKey(e.target.value.toUpperCase())}
-                    placeholder="예: PAY"
+                    placeholder="예: SEOUL"
                     maxLength={10}
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm uppercase outline-none focus:border-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm uppercase outline-none focus:border-blue-600 disabled:bg-zinc-100 disabled:text-zinc-500"
                   />
                   <p className="mt-1 text-[11px] text-zinc-400">
-                    이슈 번호 접두사 (PAY-1)
+                    이슈 번호 접두사 (SEOUL-1)
                   </p>
                 </div>
                 <div className="col-span-2">
@@ -710,8 +716,8 @@ export default function ProjectsPage() {
                     required
                     value={projName}
                     onChange={(e) => setProjName(e.target.value)}
-                    placeholder="예: 사내 결제/정산 어드민"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                    placeholder="예: 서울시 LLM 서비스"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -726,7 +732,7 @@ export default function ProjectsPage() {
                   value={projUrl}
                   onChange={(e) => setProjUrl(e.target.value)}
                   placeholder="https://staging.yourservice.com"
-                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-600"
                 />
               </div>
 
@@ -739,7 +745,7 @@ export default function ProjectsPage() {
                   value={projDesc}
                   onChange={(e) => setProjDesc(e.target.value)}
                   placeholder="간단한 서비스 설명"
-                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-600"
                 />
               </div>
 
@@ -809,7 +815,7 @@ export default function ProjectsPage() {
                     onClick={() => setCycleScope("release")}
                     className={`rounded-md border px-3 py-2 text-xs font-semibold transition ${
                       cycleScope === "release"
-                        ? "border-zinc-900 bg-zinc-100 text-zinc-700"
+                        ? "border-blue-600 bg-blue-50/70 text-blue-700"
                         : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                     }`}
                   >
@@ -820,7 +826,7 @@ export default function ProjectsPage() {
                     onClick={() => setCycleScope("project")}
                     className={`rounded-md border px-3 py-2 text-xs font-semibold transition ${
                       cycleScope === "project"
-                        ? "border-zinc-900 bg-zinc-100 text-zinc-950"
+                        ? "border-blue-600 bg-blue-50/70 text-blue-700"
                         : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
                     }`}
                   >
@@ -832,14 +838,13 @@ export default function ProjectsPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700">
-                    버전 / 마일스톤 *
+                    QA / 배포 일자
                   </label>
                   <input
-                    required
+                    type="date"
                     value={cycleVersion}
                     onChange={(e) => setCycleVersion(e.target.value)}
-                    placeholder="v2.5.0"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-600"
                   />
                 </div>
                 <div className="col-span-2">
@@ -850,8 +855,8 @@ export default function ProjectsPage() {
                     required
                     value={cycleTitle}
                     onChange={(e) => setCycleTitle(e.target.value)}
-                    placeholder="예: v2.5.0 회원가입·온보딩 개편 QA"
-                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                    placeholder="예: 회원가입·온보딩 개편 QA"
+                    className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -865,7 +870,7 @@ export default function ProjectsPage() {
                   type="url"
                   value={cycleUrl}
                   onChange={(e) => setCycleUrl(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-zinc-900"
+                  className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-blue-600"
                 />
               </div>
 
